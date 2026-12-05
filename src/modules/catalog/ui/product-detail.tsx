@@ -48,7 +48,6 @@ export function ProductDetail({ product }: { product: ProductRecord; currency?: 
       <Section title="Stock">
         <Row label="Stock mínimo">{product.minStock}</Row>
         <Row label="Stock máximo">{product.maxStock}</Row>
-        <Row label="Proveedor habitual">{product.usualSupplierName}</Row>
         <Row label="Ubicación">{product.location}</Row>
       </Section>
       {product.notes ? (

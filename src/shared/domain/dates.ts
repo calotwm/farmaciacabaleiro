@@ -150,3 +150,13 @@ export function daysInCalendarMonth(year: number, month: number): number {
 export function splitCalendarDate(date: CalendarDate): { year: number; month: number; day: number } {
   return toParts(date);
 }
+
+/**
+ * As-you-type mask for expiry dates on a numeric keypad (no "/" key): MM/AAAA only, as printed on
+ * medicine boxes. Keeps up to 6 digits and inserts the slash ("122026" → "12/2026"). No trailing
+ * slash is added, so backspace works naturally.
+ */
+export function formatExpiryTyping(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(0, 6);
+  return digits.length <= 2 ? digits : `${digits.slice(0, 2)}/${digits.slice(2)}`;
+}

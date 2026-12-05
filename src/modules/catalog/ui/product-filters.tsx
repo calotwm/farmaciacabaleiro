@@ -22,7 +22,7 @@ const STOCK_OPTIONS: SelectOption[] = [
 ];
 
 /** GET form: filters live in the URL, so results are shareable and need no JavaScript. */
-export function ProductFilters({ values, categories, suppliers }: ProductFiltersProps) {
+export function ProductFilters({ values, categories }: ProductFiltersProps) {
   return (
     <form method="get" action="/productos" role="search" aria-label="Filtros de productos" className="bg-card grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-4">
       <input type="hidden" name="sort" value={values.sort} />
@@ -38,7 +38,6 @@ export function ProductFilters({ values, categories, suppliers }: ProductFilters
         />
       </div>
       <SelectField name="categoryId" label="Categoría" options={categories} placeholder="Todas" defaultValue={values.categoryId ?? ""} />
-      <SelectField name="supplierId" label="Proveedor habitual" options={suppliers} placeholder="Todos" defaultValue={values.supplierId ?? ""} />
       <SelectField name="status" label="Estado" options={STATUS_OPTIONS} placeholder="Activos e inactivos" defaultValue={values.status ?? ""} />
       <SelectField name="stock" label="Stock" options={STOCK_OPTIONS} placeholder="Todos" defaultValue={values.stock ?? ""} />
       <div className="flex items-end gap-2">

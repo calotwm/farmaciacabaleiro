@@ -28,14 +28,13 @@ export function LotsTable({ lots, today, thresholds, sort, dir, params }: LotsTa
           <TableHead>Días restantes</TableHead>
           <SortableHead {...head} label="Cantidad" field="quantity" />
           <TableHead>Bloqueado</TableHead>
-          <TableHead>Proveedor</TableHead>
           <TableHead>Estado</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {lots.length === 0 ? (
           <TableRow>
-            <TableCell colSpan={8} className="text-muted-foreground text-center">
+            <TableCell colSpan={7} className="text-muted-foreground text-center">
               No hay lotes que coincidan con los filtros.
             </TableCell>
           </TableRow>
@@ -58,7 +57,6 @@ export function LotsTable({ lots, today, thresholds, sort, dir, params }: LotsTa
                 {lot.currentQuantity} {lot.unitName.toLowerCase()}
               </TableCell>
               <TableCell>{lot.blockedQuantity}</TableCell>
-              <TableCell>{lot.supplierName ?? "-"}</TableCell>
               <TableCell>
                 <LotStatusBadges lot={lot} today={today} thresholds={thresholds} />
               </TableCell>

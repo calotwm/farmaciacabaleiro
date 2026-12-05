@@ -9,7 +9,6 @@ export function ExpirationFilters({
   bucket,
   values,
   categories,
-  suppliers,
 }: {
   bucket: string;
   values: { search?: string; categoryId?: string; supplierId?: string };
@@ -30,7 +29,6 @@ export function ExpirationFilters({
         <Input id="search" name="search" type="search" defaultValue={values.search ?? ""} placeholder="Producto, principio activo o lote" />
       </div>
       <SelectField name="categoryId" label="Categoría" options={categories} placeholder="Todas" defaultValue={values.categoryId ?? ""} />
-      <SelectField name="supplierId" label="Proveedor" options={suppliers} placeholder="Todos" defaultValue={values.supplierId ?? ""} />
       <div className="flex items-end gap-2">
         <Button type="submit">Filtrar</Button>
         <Button asChild variant="outline">

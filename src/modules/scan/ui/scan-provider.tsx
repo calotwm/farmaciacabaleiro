@@ -5,7 +5,7 @@ import { type FormEvent, type ReactNode, createContext, useCallback, useContext,
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { formatDate } from "@/shared/domain/dates";
+import { formatDate, formatExpiryTyping } from "@/shared/domain/dates";
 import { normalizeBarcode } from "@/shared/domain/barcode";
 import { cn } from "@/shared/lib/utils";
 import { DEFAULT_WEDGE_OPTIONS, WedgeDetector, type WedgeFeedResult } from "../domain/wedge-detector";
@@ -327,7 +327,7 @@ function QuantityForm({
               <input
                 required
                 value={expiry}
-                onChange={(event) => setExpiry(event.target.value)}
+                onChange={(event) => setExpiry(formatExpiryTyping(event.target.value))}
                 placeholder="MM/AAAA"
                 inputMode="numeric"
                 className="border-input h-11 w-full rounded-lg border px-3 outline-none"
