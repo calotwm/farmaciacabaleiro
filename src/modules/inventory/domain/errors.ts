@@ -20,7 +20,7 @@ export class InsufficientStockError extends ConflictError {
 /** An expired lot only allows write-off or return (accepted assumption 2). */
 export class ExpiredLotError extends ConflictError {
   constructor(lotNumber: string) {
-    const message = `El lote ${lotNumber} está vencido: solo se puede dar de baja o devolver al proveedor.`;
+    const message = `El lote ${lotNumber} está vencido: solo se puede dar de baja.`;
     super("Lot is expired", message, { lotId: [message] });
   }
 }

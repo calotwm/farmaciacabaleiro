@@ -71,6 +71,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           productName={product.commercialName}
           thresholds={thresholds}
           canWriteOff={hasPermission(user, "inventory.writeoff")}
+          canEditExpiry={hasPermission(user, "inventory.write")}
         /> : null}
       <ProductDetail product={product} currency={currency} />
     </div>

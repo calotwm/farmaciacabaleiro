@@ -181,7 +181,6 @@ export function MovementForm({ product, today, lots, reasons, allowedTypes, init
             autoFocus
           />
           <FormField name="quantity" label="Cantidad" value={quantity} onChange={(event) => setQuantity(event.target.value)} errors={errors.quantity} inputMode="numeric" required />
-          <FormField name="invoiceNumber" label="Factura" defaultValue={value("invoiceNumber")} errors={errors.invoiceNumber} />
           <FormField name="location" label="Ubicación" defaultValue={value("location")} errors={errors.location} />
           <FormField name="notes" label="Notas" defaultValue={value("notes")} errors={errors.notes} />
         </fieldset>

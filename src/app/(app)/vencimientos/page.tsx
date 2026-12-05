@@ -99,6 +99,7 @@ export default async function ExpirationsPage({ searchParams }: { searchParams: 
             thresholds={expiryThresholds}
             emptyMessage={empty}
             canWriteOff={hasPermission(user, "inventory.writeoff")}
+            canEditExpiry={hasPermission(user, "inventory.write")}
           />
           <Pagination basePath="/vencimientos" params={{ ...baseParams, bucket: bucket.id }} page={page} pageSize={PAGE_SIZE} total={list.total} />
         </div>
