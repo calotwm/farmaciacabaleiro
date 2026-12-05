@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Loader2, Minus, Plus, ScanBarcode, ShoppingCart, Zap } from "lucide-react";
+import { ArrowLeft, Eye, Loader2, Minus, Plus, ScanBarcode, ShoppingCart, Zap } from "lucide-react";
 import { type FormEvent, type ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,8 +8,10 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { formatDate, formatExpiryTyping } from "@/shared/domain/dates";
 import { normalizeBarcode, parseGs1 } from "@/shared/domain/barcode";
 import { cn } from "@/shared/lib/utils";
+import { RELAY_TITLE_MARKER } from "../domain/relay-script";
 import { DEFAULT_WEDGE_OPTIONS, WedgeDetector, type WedgeFeedResult } from "../domain/wedge-detector";
 import { CameraScanner, type ScanHint } from "./camera-scanner";
+import { RELAY_LISTEN_EVENT, RELAY_LISTEN_KEY } from "./relay-listen";
 import {
   type ActionResult,
   type LookupResult,
@@ -72,14 +74,19 @@ export function ScanProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(QUICK_MODE_KEY, value ? "1" : "0");
   }, []);
 
-  const lookup = useCallback((code: string, hint?: ScanHint) => {
+  // Scans relayed from the billing program (SIRF) on the shop PC: close the sheet once handled, so the
+  // PC script can return to SIRF.
+  const [fromRelay, setFromRelay] = useState(false);
+
+  const lookup = useCallback((code: string, hint?: ScanHint, relayed = false) => {
+    setFromRelay(relayed);
     setOpen(true);
     setView({ name: "loading", code });
     const expiryHint = hint?.expiry ?? null;
     startTransition(async () => {
       const result: LookupResult = await lookupBarcodeAction(code);
       if (result.status === "found") {
-        if (quickRef.current && result.can.canWriteStock) setView({ name: "add", product: result.product, can: result.can, quick: true, expiryHint });
+        if (quickRef.current && !relayed && result.can.canWriteStock) setView({ name: "add", product: result.product, can: result.can, quick: true, expiryHint });
         else setView({ name: "menu", product: result.product, can: result.can, expiryHint });
       } else if (result.status === "missing") setView({ ...result, name: "create", expiryHint });
       else setView({ name: "error", message: result.message });
@@ -89,6 +96,7 @@ export function ScanProvider({ children }: { children: ReactNode }) {
   const openScanner = useCallback(
     (code?: string) => {
       if (code) return lookup(code);
+      setFromRelay(false);
       setView({ name: "camera" });
       setOpen(true);
     },
@@ -131,6 +139,47 @@ export function ScanProvider({ children }: { children: ReactNode }) {
     };
   }, [lookup]);
 
+  // Codes scanned into SIRF on this PC, forwarded by the PC script (Configuración > Lector de la PC).
+  useEffect(() => {
+    let source: EventSource | null = null;
+    function sync() {
+      const enabled = localStorage.getItem(RELAY_LISTEN_KEY) === "1";
+      if (enabled && !source) {
+        source = new EventSource("/api/scan-relay/stream");
+        source.onmessage = (event) => {
+          try {
+            const { code } = JSON.parse(event.data) as { code: string };
+            const gs1 = parseGs1(code);
+            lookup(gs1?.gtin ?? code, gs1 ? { expiry: gs1.expiry } : undefined, true);
+          } catch {
+            // ignore malformed messages
+          }
+        };
+      } else if (!enabled && source) {
+        source.close();
+        source = null;
+      }
+    }
+    sync();
+    window.addEventListener(RELAY_LISTEN_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(RELAY_LISTEN_EVENT, sync);
+      window.removeEventListener("storage", sync);
+      source?.close();
+    };
+  }, [lookup]);
+
+  // While the sheet is open the tab title carries a marker: the PC script waits for it to go away.
+  useEffect(() => {
+    if (!open) return;
+    const strip = (title: string) => title.replace(`${RELAY_TITLE_MARKER} `, "");
+    document.title = `${RELAY_TITLE_MARKER} ${strip(document.title)}`;
+    return () => {
+      document.title = strip(document.title);
+    };
+  }, [open]);
+
   return (
     <ScanContext.Provider value={{ openScanner }}>
       {children}
@@ -139,7 +188,7 @@ export function ScanProvider({ children }: { children: ReactNode }) {
           className="top-auto bottom-0 max-h-[92dvh] translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none p-0 sm:top-[50%] sm:bottom-auto sm:translate-y-[-50%] sm:rounded-2xl"
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
-          <ScanSheet view={view} setView={setView} lookup={lookup} close={() => setOpen(false)} quick={quick} setQuick={setQuick} />
+          <ScanSheet view={view} setView={setView} lookup={lookup} close={() => setOpen(false)} quick={quick} setQuick={setQuick} autoClose={fromRelay} />
         </DialogContent>
       </Dialog>
     </ScanContext.Provider>
@@ -153,6 +202,7 @@ function ScanSheet({
   close,
   quick,
   setQuick,
+  autoClose = false,
 }: {
   view: View;
   setView: (view: View) => void;
@@ -160,6 +210,8 @@ function ScanSheet({
   close: () => void;
   quick: boolean;
   setQuick: (value: boolean) => void;
+  /** Close as soon as the scan is handled (scans relayed from the billing program). */
+  autoClose?: boolean;
 }) {
   const scanAgain = () => setView({ name: "camera" });
 
@@ -203,6 +255,7 @@ function ScanSheet({
   const done = (result: ActionResult) => {
     if (!result.ok) return toast.error(result.message);
     toast.success(`${result.message} · ${result.product.name}`);
+    if (autoClose) return close();
     // Carga rápida: straight back to scanning the next box.
     if (view.name === "add" && view.quick) return setView({ name: "camera" });
     setView({ name: "menu", product: result.product, can, last: result.message });
@@ -210,9 +263,10 @@ function ScanSheet({
 
   if (view.name === "menu") {
     const actions = [
+      { key: "sale", label: "Venta", icon: ShoppingCart, enabled: can.canWriteStock },
+      { key: "check", label: "Fue chequeo", icon: Eye, enabled: true },
       { key: "add", label: "Sumar stock", icon: Plus, enabled: can.canWriteStock },
       { key: "remove", label: "Restar stock", icon: Minus, enabled: can.canWriteStock },
-      { key: "sale", label: "Venta", icon: ShoppingCart, enabled: can.canWriteStock },
     ] as const;
     return (
       <Frame title={product.name} subtitle={product.detail ?? product.barcode ?? ""}>
@@ -223,10 +277,10 @@ function ScanSheet({
               key={key}
               type="button"
               disabled={!enabled}
-              onClick={() => setView({ name: key, product, can, expiryHint })}
+              onClick={() => (key === "check" ? close() : setView({ name: key, product, can, expiryHint }))}
               className={cn(
                 "flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl border text-sm font-medium transition-colors disabled:opacity-40",
-                key === "sale" ? "col-span-2 bg-primary text-primary-foreground border-primary hover:bg-primary/90" : "bg-card hover:bg-muted",
+                key === "sale" ? "bg-primary text-primary-foreground border-primary hover:bg-primary/90" : "bg-card hover:bg-muted",
               )}
             >
               <Icon className="size-5" aria-hidden="true" />

@@ -14,6 +14,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionLink[] = [
   { href: "/configuracion/categorias", label: "Categorías", permission: "catalog.manage" },
   { href: "/configuracion/unidades", label: "Unidades", permission: "catalog.manage" },
   { href: "/configuracion/usuarios", label: "Usuarios y roles", permission: "users.manage" },
+  { href: "/configuracion/lector-pc", label: "Lector de la PC", permission: "inventory.write" },
   { href: "/configuracion/cuenta", label: "Mi cuenta" },
 ];
 

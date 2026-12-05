@@ -4,7 +4,8 @@ import { type NextRequest, NextResponse } from "next/server";
 // (not imported: middleware runs on the edge runtime and must stay dependency-free).
 const SESSION_COOKIE = "fc_session";
 // /api/cron authenticates with its own bearer secret (see the route handler).
-const PUBLIC_PATHS = ["/login", "/recuperar", "/restablecer", "/api/cron"];
+// /api/scan-relay authenticates with the PC key (POST) or checks the session itself (stream).
+const PUBLIC_PATHS = ["/login", "/recuperar", "/restablecer", "/api/cron", "/api/scan-relay"];
 
 /**
  * Cheap gate: redirects when no session cookie is present. It does NOT validate the

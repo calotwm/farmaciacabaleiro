@@ -10,6 +10,7 @@ describe("settingsSectionsFor", () => {
       "Categorías",
       "Unidades",
       "Usuarios y roles",
+      "Lector de la PC",
       "Mi cuenta",
     ]);
   });
