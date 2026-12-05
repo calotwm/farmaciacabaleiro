@@ -160,3 +160,9 @@ export function formatExpiryTyping(raw: string): string {
   const digits = raw.replace(/\D/g, "").slice(0, 6);
   return digits.length <= 2 ? digits : `${digits.slice(0, 2)}/${digits.slice(2)}`;
 }
+
+/** "2026-12-31" -> "12/26", the short form the expiry fields take. */
+export function toMonthYear(date: CalendarDate): string {
+  const [year, month] = date.split("-");
+  return `${month}/${year!.slice(2)}`;
+}

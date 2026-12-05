@@ -2,8 +2,9 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { daysUntil, formatDate } from "@/shared/domain/dates";
+import { daysUntil, formatDate, toMonthYear } from "@/shared/domain/dates";
 import type { ProductStock } from "../application/stock-queries";
+import { EditExpiryButton } from "./edit-expiry-button";
 import { WriteOffButton } from "./write-off-button";
 import { LotStatusBadges, daysLeftLabel } from "./lot-status-badges";
 
@@ -21,12 +22,14 @@ export function ProductStockSection({
   productName,
   thresholds,
   canWriteOff = false,
+  canEditExpiry = false,
 }: {
   stock: ProductStock;
   productId: string;
   productName?: string;
   thresholds?: readonly number[];
   canWriteOff?: boolean;
+  canEditExpiry?: boolean;
 }) {
   return (
     <section className="grid gap-4" aria-labelledby="stock-heading">
@@ -69,7 +72,10 @@ export function ProductStockSection({
           ) : (
             stock.lots.map((lot) => (
               <TableRow key={lot.id}>
-                <TableCell className="font-medium">{formatDate(lot.expiryDate)}</TableCell>
+                <TableCell className="font-medium whitespace-nowrap">
+                  {formatDate(lot.expiryDate)}
+                  {canEditExpiry ? <EditExpiryButton lotId={lot.id} current={toMonthYear(lot.expiryDate)} /> : null}
+                </TableCell>
                 <TableCell>{daysLeftLabel(daysUntil(lot.expiryDate, stock.today))}</TableCell>
                 <TableCell>{lot.currentQuantity}</TableCell>
                 <TableCell>{lot.blockedQuantity}</TableCell>

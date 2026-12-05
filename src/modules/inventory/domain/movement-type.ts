@@ -33,7 +33,7 @@ export const MOVEMENT_TYPE_LABELS: Record<MovementType, string> = {
   EXIT: "Salida",
   ADJUSTMENT_IN: "Ajuste (suma)",
   ADJUSTMENT_OUT: "Ajuste (resta)",
-  RETURN: "Devolución al proveedor",
+  RETURN: "Devolución",
   WRITE_OFF: "Baja",
   BLOCK: "Bloqueo",
   UNBLOCK: "Desbloqueo",

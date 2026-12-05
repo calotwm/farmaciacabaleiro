@@ -198,3 +198,10 @@ describe("formatExpiryTyping", () => {
     expect(formatExpiryTyping("ab")).toBe("");
   });
 });
+
+describe("toMonthYear", () => {
+  it("formats a calendar date as MM/AA", async () => {
+    const { toMonthYear } = await import("./dates");
+    expect(toMonthYear("2026-12-31" as never)).toBe("12/26");
+  });
+});

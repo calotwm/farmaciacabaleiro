@@ -41,12 +41,12 @@ export async function GET(request: NextRequest) {
     const { expiryThresholds: thresholds } = await readGeneralSettings(prisma);
 
     return {
-      headers: ["Producto", "Lote", "Vencimiento", "Días restantes", "Cantidad", "Proveedor", "Estado"],
+      headers: ["Producto", "Vencimiento", "Días restantes", "Cantidad", "Estado"],
       rows: lots.map((lot) => {
         const { effectiveStatus, expiry } = describeLot(lot, today, { thresholds });
         const held = effectiveStatus === "QUARANTINE" || effectiveStatus === "BLOCKED" || effectiveStatus === "DEPLETED" ? effectiveStatus : null;
         const status = [EXPIRY_LABELS[expiry.status], held ? HELD_LABELS[held] : null].filter(Boolean).join(" / ");
-        return [lot.productName, lot.lotNumber, formatDate(lot.expiryDate), daysUntil(lot.expiryDate, today), lot.currentQuantity, lot.supplierName, status];
+        return [lot.productName, formatDate(lot.expiryDate), daysUntil(lot.expiryDate, today), lot.currentQuantity, status];
       }),
     };
   });

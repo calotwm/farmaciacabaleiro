@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { type CalendarDate, daysUntil, formatDate } from "@/shared/domain/dates";
+import { type CalendarDate, daysUntil, formatDate, toMonthYear } from "@/shared/domain/dates";
 import { cn } from "@/shared/lib/utils";
 import type { LotListItem } from "../application/ports";
 import { LotStatusBadges, daysLeftLabel } from "./lot-status-badges";
+import { EditExpiryButton } from "./edit-expiry-button";
 import { WriteOffButton } from "./write-off-button";
 
 /** Presentational: one page of lots ordered by expiry, with the days left emphasised when urgent (<= 7 days or expired). */
@@ -13,6 +14,7 @@ export function ExpirationsTable({
   thresholds,
   emptyMessage,
   canWriteOff = false,
+  canEditExpiry = false,
 }: {
   lots: LotListItem[];
   today: CalendarDate;
@@ -20,6 +22,8 @@ export function ExpirationsTable({
   emptyMessage: string;
   /** Shows "Dar de baja" on expired rows. */
   canWriteOff?: boolean;
+  /** Shows a pencil to fix the expiry. */
+  canEditExpiry?: boolean;
 }) {
   return (
     <>
@@ -51,7 +55,10 @@ export function ExpirationsTable({
                       {lot.productName}
                     </Link>
                   </TableCell>
-                  <TableCell>{formatDate(lot.expiryDate)}</TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {formatDate(lot.expiryDate)}
+                    {canEditExpiry ? <EditExpiryButton lotId={lot.id} current={toMonthYear(lot.expiryDate)} /> : null}
+                  </TableCell>
                   <TableCell className={cn(days <= 7 && "text-danger-soft-foreground font-semibold")}>{daysLeftLabel(days)}</TableCell>
                   <TableCell className="text-right">{lot.currentQuantity.toLocaleString("es-AR")}</TableCell>
                   <TableCell>

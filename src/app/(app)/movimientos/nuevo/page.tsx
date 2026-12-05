@@ -106,7 +106,9 @@ export default async function NewMovementPage({ searchParams }: { searchParams: 
   for (const reason of allReasons) reasons[reason.kind].push({ id: reason.id, name: reason.name });
 
   const archived = product.status === "ARCHIVED";
+  // Returns to the supplier are not handled in the app (orders and suppliers are managed outside it).
   const allowedTypes = MOVEMENT_TYPES.filter((type) => {
+    if (type === "RETURN") return false;
     if (WRITE_OFF_TYPES.includes(type)) return canWriteOff;
     if (archived && RECEIVING_TYPES.includes(type)) return false;
     return canWrite;
