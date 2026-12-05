@@ -37,7 +37,6 @@ export function LatestMovements({ movements }: { movements: LatestMovement[] }) 
                 <Link href={`/productos/${movement.product.id}`} className="font-medium underline-offset-4 hover:underline">
                   {movement.product.commercialName}
                 </Link>
-                <span className="text-muted-foreground"> · lote {movement.lot.lotNumber}</span>
               </span>
               <span className="text-muted-foreground text-xs tabular-nums">
                 {MOVEMENT_TYPE_LABELS[movement.type]} ({movement.quantity}) · {formatDateTime(movement.occurredAt)}

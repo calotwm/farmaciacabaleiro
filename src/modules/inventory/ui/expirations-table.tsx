@@ -23,7 +23,6 @@ export function ExpirationsTable({
         <TableHeader>
           <TableRow>
             <TableHead>Producto</TableHead>
-            <TableHead>Lote</TableHead>
             <TableHead>Vence</TableHead>
             <TableHead>Restan</TableHead>
             <TableHead className="text-right">Unidades</TableHead>
@@ -33,7 +32,7 @@ export function ExpirationsTable({
         <TableBody>
           {lots.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="text-muted-foreground py-10 text-center whitespace-normal">
+              <TableCell colSpan={5} className="text-muted-foreground py-10 text-center whitespace-normal">
                 {emptyMessage}
               </TableCell>
             </TableRow>
@@ -45,11 +44,6 @@ export function ExpirationsTable({
                   <TableCell className="max-w-64 truncate font-medium">
                     <Link href={`/productos/${lot.productId}`} className="underline-offset-4 hover:underline">
                       {lot.productName}
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <Link href={`/lotes/${lot.id}`} className="underline-offset-4 hover:underline">
-                      {lot.lotNumber}
                     </Link>
                   </TableCell>
                   <TableCell>{formatDate(lot.expiryDate)}</TableCell>

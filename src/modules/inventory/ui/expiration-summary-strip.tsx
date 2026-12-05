@@ -42,7 +42,7 @@ export function ExpirationSummaryStrip({
             <span className="text-muted-foreground text-xs font-medium">{bucket.label}</span>
             <span className={cn("text-2xl font-semibold tracking-tight tabular-nums", urgent && "text-danger-soft-foreground")}>{lots.toLocaleString("es-AR")}</span>
             <span className="text-muted-foreground text-xs tabular-nums">
-              {lots === 1 ? "lote" : "lotes"} · {units.toLocaleString("es-AR")} {units === 1 ? "unidad" : "unidades"}
+              {units.toLocaleString("es-AR")} {units === 1 ? "unidad" : "unidades"}
             </span>
           </Link>
         );

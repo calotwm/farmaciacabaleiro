@@ -19,8 +19,8 @@ describe("buildStockCards", () => {
 
   it("links each card to the matching filtered list", () => {
     expect(byId("low")?.href).toBe("/productos?stock=low");
-    expect(byId("expired")?.href).toBe("/lotes?status=EXPIRED&withStock=1");
-    expect(byId("expiring")?.href).toBe("/lotes?expiryFrom=2026-10-25&expiryTo=2027-01-23");
+    expect(byId("expired")?.href).toBe("/vencimientos?bucket=expired");
+    expect(byId("expiring")?.href).toBe("/vencimientos?bucket=d90");
   });
 
   it("uses the widest window as the expiring total and keeps a breakdown per threshold", () => {

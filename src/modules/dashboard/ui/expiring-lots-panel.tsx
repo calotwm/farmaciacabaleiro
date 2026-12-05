@@ -16,14 +16,13 @@ export function UpcomingExpirationsPanel({ items, total, horizonDays }: { items:
   return (
     <Panel id="upcoming-expirations" title={`Próximos a vencer (${horizonDays} días)`} count={total} href="/vencimientos?bucket=d30" hrefLabel="Ver vencimientos">
       {items.length === 0 ? (
-        <PanelMessage tone="ok">No hay lotes con stock que venzan en los próximos {horizonDays} días.</PanelMessage>
+        <PanelMessage tone="ok">No hay productos con stock que venzan en los próximos {horizonDays} días.</PanelMessage>
       ) : (
         <>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Producto</TableHead>
-                <TableHead>Lote</TableHead>
                 <TableHead>Vence</TableHead>
                 <TableHead>Restan</TableHead>
                 <TableHead className="text-right">Unidades</TableHead>
@@ -36,11 +35,6 @@ export function UpcomingExpirationsPanel({ items, total, horizonDays }: { items:
                   <TableCell className="max-w-56 truncate font-medium">
                     <Link href={`/productos/${item.product.id}`} className="underline-offset-4 hover:underline">
                       {item.product.commercialName}
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <Link href={`/lotes/${item.id}`} className="underline-offset-4 hover:underline">
-                      {item.lotNumber}
                     </Link>
                   </TableCell>
                   <TableCell>{formatDate(item.expiryDate)}</TableCell>
@@ -57,7 +51,7 @@ export function UpcomingExpirationsPanel({ items, total, horizonDays }: { items:
           </Table>
           {total > items.length ? (
             <p className="text-muted-foreground border-t px-4 py-2 text-xs">
-              Mostrando {items.length} de {total} lotes.
+              Mostrando {items.length} de {total}.
             </p>
           ) : null}
         </>
@@ -71,17 +65,17 @@ export function ExpiredLotsPanel({ items, total }: { items: ExpiringLotItem[]; t
   return (
     <Panel id="expired-lots" title="Vencidos con stock" count={total} href="/vencimientos?bucket=expired">
       {items.length === 0 ? (
-        <PanelMessage tone="ok">No hay lotes vencidos con stock.</PanelMessage>
+        <PanelMessage tone="ok">No hay productos vencidos con stock.</PanelMessage>
       ) : (
         <ul className="divide-y">
           {items.map((item) => (
             <li key={item.id} className="flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm">
               <span className="grid min-w-0">
-                <Link href={`/lotes/${item.id}`} className="truncate font-medium underline-offset-4 hover:underline">
+                <Link href={`/productos/${item.product.id}`} className="truncate font-medium underline-offset-4 hover:underline">
                   {item.product.commercialName}
                 </Link>
                 <span className="text-muted-foreground text-xs tabular-nums">
-                  Lote {item.lotNumber} · venció el {formatDate(item.expiryDate)}
+                  Venció el {formatDate(item.expiryDate)}
                 </span>
               </span>
               <span className="text-danger-soft-foreground shrink-0 font-semibold tabular-nums">{item.quantity.toLocaleString("es-AR")} u.</span>

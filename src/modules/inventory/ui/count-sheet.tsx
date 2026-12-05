@@ -69,7 +69,7 @@ export function CountSheet({ countId, lines, today, reasons, canClose }: CountSh
       return;
     }
     setHighlight(matches[0].productId);
-    setScanMessage(`${matches[0].productName}: ${matches.length === 1 ? "1 lote" : `${matches.length} lotes`} para contar.`);
+    setScanMessage(`${matches[0].productName}: ${matches.length === 1 ? "1 vencimiento" : `${matches.length} vencimientos`} para contar.`);
     document.getElementById(`counted-${matches[0].lotId}`)?.focus();
   }
 
@@ -83,7 +83,7 @@ export function CountSheet({ countId, lines, today, reasons, canClose }: CountSh
             name="scan"
             label="Ir a un producto"
             placeholder="Escaneá el código de barras"
-            hint="Con el lector, el Enter lleva el cursor al lote del producto."
+            hint="Con el lector, el Enter lleva el cursor al producto."
             onScan={jumpTo}
           />
           {scanMessage ? (
@@ -94,11 +94,10 @@ export function CountSheet({ countId, lines, today, reasons, canClose }: CountSh
         </div>
 
         <Table>
-          <caption className="sr-only">Lotes del conteo con la cantidad esperada, la contada y la diferencia</caption>
+          <caption className="sr-only">Renglones del conteo con la cantidad esperada, la contada y la diferencia</caption>
           <TableHeader>
             <TableRow>
               <TableHead>Producto</TableHead>
-              <TableHead>Lote</TableHead>
               <TableHead>Vencimiento</TableHead>
               <TableHead className="text-right">Esperado</TableHead>
               <TableHead>Contado</TableHead>
@@ -117,7 +116,6 @@ export function CountSheet({ countId, lines, today, reasons, canClose }: CountSh
                       {line.productName}
                     </Link>
                   </TableCell>
-                  <TableCell>{line.lotNumber}</TableCell>
                   <TableCell>
                     {formatDate(line.expiryDate)} {expired ? <Badge variant="outline">Vencido</Badge> : null}
                   </TableCell>
@@ -135,7 +133,7 @@ export function CountSheet({ countId, lines, today, reasons, canClose }: CountSh
                       onChange={(event) => setValues((current) => ({ ...current, [line.lotId]: event.target.value }))}
                       inputMode="numeric"
                       autoComplete="off"
-                      aria-label={`Cantidad contada de ${line.productName}, lote ${line.lotNumber}`}
+                      aria-label={`Cantidad contada de ${line.productName}, vence ${formatDate(line.expiryDate)}`}
                       aria-invalid={error ? true : undefined}
                       aria-describedby={error ? `counted-${line.lotId}-error` : undefined}
                       className="border-input h-9 w-24 rounded-md border bg-transparent px-3 text-sm tabular-nums"
@@ -166,7 +164,7 @@ export function CountSheet({ countId, lines, today, reasons, canClose }: CountSh
             {saving ? "Guardando..." : "Guardar conteo"}
           </Button>
           <p role="status" className="text-sm" data-testid="count-summary">
-            {summary.counted} de {summary.total} lotes contados · {summary.withDifference} con diferencias (+{summary.unitsOver} / -
+            {summary.counted} de {summary.total} renglones contados · {summary.withDifference} con diferencias (+{summary.unitsOver} / -
             {summary.unitsShort} unidades)
           </p>
         </div>
@@ -179,13 +177,13 @@ export function CountSheet({ countId, lines, today, reasons, canClose }: CountSh
           noValidate
           aria-label="Cerrar el conteo"
           onSubmit={(event) => {
-            const message = `Se ajustará el stock de los lotes con diferencias (${summary.withDifference}) y el conteo quedará cerrado. No se puede deshacer. ¿Cerrar el conteo?`;
+            const message = `Se ajustará el stock de los renglones con diferencias (${summary.withDifference}) y el conteo quedará cerrado. No se puede deshacer. ¿Cerrar el conteo?`;
             if (dirty || !window.confirm(message)) event.preventDefault();
           }}
         >
           <h2 className="text-lg font-medium">Cerrar el conteo</h2>
           <p className="text-muted-foreground text-sm">
-            Se crean movimientos de corrección por cada diferencia. Los lotes sin contar quedan como están.
+            Se crean movimientos de corrección por cada diferencia. Los renglones sin contar quedan como están.
           </p>
           <FormBanner error={closeState.error} />
           <input type="hidden" name="countId" value={countId} />

@@ -48,7 +48,7 @@ describe("movementInputSchema", () => {
     const errors = errorsOf({ type: "ENTRY", productId: PRODUCT_ID, quantity: "0", lotNumber: "", expiryDate: "31/02/2027" });
     expect(errors.quantity?.[0]).toMatch(/cantidad entera/);
     expect(errors.lotNumber).toEqual(["Ingresá el número de lote."]);
-    expect(errors.expiryDate).toEqual(["Ingresá la fecha como DD/MM/AAAA o MM/AAAA."]);
+    expect(errors.expiryDate).toEqual(["Ingresá el vencimiento como MM/AA o MM/AAAA."]);
   });
 
   it("an exit needs only product and quantity; the lot is optional (FEFO by default)", () => {

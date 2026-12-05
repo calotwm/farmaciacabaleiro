@@ -26,7 +26,7 @@ export function ExpirationFilters({
       <input type="hidden" name="bucket" value={bucket} />
       <div className="grid gap-2">
         <Label htmlFor="search">Buscar</Label>
-        <Input id="search" name="search" type="search" defaultValue={values.search ?? ""} placeholder="Producto, principio activo o lote" />
+        <Input id="search" name="search" type="search" defaultValue={values.search ?? ""} placeholder="Producto o principio activo" />
       </div>
       <SelectField name="categoryId" label="Categoría" options={categories} placeholder="Todas" defaultValue={values.categoryId ?? ""} />
       <div className="flex items-end gap-2">

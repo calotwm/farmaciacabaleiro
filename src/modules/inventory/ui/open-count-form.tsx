@@ -31,7 +31,7 @@ export function OpenCountForm({ categories }: { categories: SelectOption[] }) {
         label="Ubicación"
         defaultValue={values.location ?? ""}
         errors={errors.location}
-        hint="Opcional: solo lotes cuya ubicación contenga este texto."
+        hint="Opcional: solo productos cuya ubicación contenga este texto."
       />
       <div className="sm:col-span-2">
         <FormField name="notes" label="Nota" defaultValue={values.notes ?? ""} errors={errors.notes} />

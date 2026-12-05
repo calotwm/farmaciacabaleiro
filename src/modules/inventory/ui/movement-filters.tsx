@@ -26,9 +26,9 @@ export function MovementFilters({ values, users, productName, lotNumber }: Movem
       <div className="sm:col-span-2 lg:col-span-4">
         <BarcodeInput
           name="search"
-          label="Buscar producto o lote"
+          label="Buscar producto"
           defaultValue={values.search ?? ""}
-          placeholder="Nombre, código de barras, SKU o número de lote"
+          placeholder="Nombre, código de barras o SKU"
         />
         {values.productId || values.lotId ? (
           <p className="mt-2 text-sm">
@@ -39,7 +39,7 @@ export function MovementFilters({ values, users, productName, lotNumber }: Movem
             ) : null}
             {values.lotId ? (
               <>
-                Lote: <strong>{lotNumber ?? "seleccionado"}</strong>{" "}
+                Vencimiento: <strong>{lotNumber ?? "seleccionado"}</strong>{" "}
               </>
             ) : null}
             <Link href="/movimientos" className="underline underline-offset-4">

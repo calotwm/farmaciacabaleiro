@@ -51,7 +51,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                 <Link href={`/movimientos/nuevo?productId=${product.id}`}>Registrar movimiento</Link>
               </Button>
               <Button asChild variant="outline">
-                <Link href={`/movimientos/nuevo?productId=${product.id}&type=ENTRY`}>Ingresar lote</Link>
+                <Link href={`/movimientos/nuevo?productId=${product.id}&type=ENTRY`}>Ingresar stock</Link>
               </Button>
             </>
           ) : null}

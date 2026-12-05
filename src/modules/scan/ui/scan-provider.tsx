@@ -295,7 +295,6 @@ function QuantityForm({
 }) {
   const [quantity, setQuantity] = useState(1);
   const [expiry, setExpiry] = useState("");
-  const [lot, setLot] = useState("");
   const [pending, startTransition] = useTransition();
   const title = { add: "Sumar stock", remove: "Restar stock", sale: "Venta" }[kind];
 
@@ -308,7 +307,7 @@ function QuantityForm({
     startTransition(async () => {
       if (kind === "add") {
         localStorage.setItem(LAST_EXPIRY_KEY, expiry);
-        onDone(await addStockAction({ productId: product.id, quantity, expiry, lotNumber: lot }));
+        onDone(await addStockAction({ productId: product.id, quantity, expiry, lotNumber: "" }));
       } else {
         onDone(await removeStockAction({ productId: product.id, quantity, kind: kind === "sale" ? "SALE" : "REMOVE" }));
       }
@@ -322,19 +321,16 @@ function QuantityForm({
           <Stepper value={quantity} onChange={setQuantity} />
         </Field>
         {kind === "add" && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3">
             <Field label="Vencimiento">
               <input
                 required
                 value={expiry}
                 onChange={(event) => setExpiry(formatExpiryTyping(event.target.value))}
-                placeholder="MM/AAAA"
+                placeholder="MM/AA"
                 inputMode="numeric"
                 className="border-input h-11 w-full rounded-lg border px-3 outline-none"
               />
-            </Field>
-            <Field label="Lote (opcional)">
-              <input value={lot} onChange={(event) => setLot(event.target.value)} placeholder="S/L" className="border-input h-11 w-full rounded-lg border px-3 outline-none" />
             </Field>
           </div>
         )}
