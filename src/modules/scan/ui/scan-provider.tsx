@@ -6,10 +6,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { formatDate, formatExpiryTyping } from "@/shared/domain/dates";
-import { normalizeBarcode } from "@/shared/domain/barcode";
+import { normalizeBarcode, parseGs1 } from "@/shared/domain/barcode";
 import { cn } from "@/shared/lib/utils";
 import { DEFAULT_WEDGE_OPTIONS, WedgeDetector, type WedgeFeedResult } from "../domain/wedge-detector";
-import { CameraScanner } from "./camera-scanner";
+import { CameraScanner, type ScanHint } from "./camera-scanner";
 import {
   type ActionResult,
   type LookupResult,
@@ -26,9 +26,9 @@ import {
 type View =
   | { name: "camera" }
   | { name: "loading"; code: string }
-  | { name: "menu"; product: ScannedProduct; can: ScanPermissions; last?: string }
-  | { name: "add" | "remove" | "sale"; product: ScannedProduct; can: ScanPermissions; quick?: boolean }
-  | { name: "create"; barcode: string; can: ScanPermissions; categories: Option[]; units: Option[] }
+  | { name: "menu"; product: ScannedProduct; can: ScanPermissions; last?: string; expiryHint?: string | null }
+  | { name: "add" | "remove" | "sale"; product: ScannedProduct; can: ScanPermissions; quick?: boolean; expiryHint?: string | null }
+  | (Extract<LookupResult, { status: "missing" }> & { name: "create"; expiryHint?: string | null })
   | { name: "error"; message: string };
 
 interface ScanContextValue {
@@ -72,15 +72,16 @@ export function ScanProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(QUICK_MODE_KEY, value ? "1" : "0");
   }, []);
 
-  const lookup = useCallback((code: string) => {
+  const lookup = useCallback((code: string, hint?: ScanHint) => {
     setOpen(true);
     setView({ name: "loading", code });
+    const expiryHint = hint?.expiry ?? null;
     startTransition(async () => {
       const result: LookupResult = await lookupBarcodeAction(code);
       if (result.status === "found") {
-        if (quickRef.current && result.can.canWriteStock) setView({ name: "add", product: result.product, can: result.can, quick: true });
-        else setView({ name: "menu", product: result.product, can: result.can });
-      } else if (result.status === "missing") setView({ name: "create", ...result });
+        if (quickRef.current && result.can.canWriteStock) setView({ name: "add", product: result.product, can: result.can, quick: true, expiryHint });
+        else setView({ name: "menu", product: result.product, can: result.can, expiryHint });
+      } else if (result.status === "missing") setView({ ...result, name: "create", expiryHint });
       else setView({ name: "error", message: result.message });
     });
   }, []);
@@ -104,7 +105,9 @@ export function ScanProvider({ children }: { children: ReactNode }) {
     function accept(result: WedgeFeedResult, target: EventTarget | null) {
       if (result.kind !== "code") return false;
       removeTypedCode(target, result.typed);
-      lookup(result.code);
+      // A 2D USB scanner reading a DataMatrix types the GS1 string: keep the GTIN and its expiry.
+      const gs1 = parseGs1(result.code);
+      lookup(gs1?.gtin ?? result.code, gs1 ? { expiry: gs1.expiry } : undefined);
       return true;
     }
 
@@ -153,7 +156,7 @@ function ScanSheet({
 }: {
   view: View;
   setView: (view: View) => void;
-  lookup: (code: string) => void;
+  lookup: (code: string, hint?: ScanHint) => void;
   close: () => void;
   quick: boolean;
   setQuick: (value: boolean) => void;
@@ -186,11 +189,17 @@ function ScanSheet({
     );
   }
   if (view.name === "create") {
-    return <CreateProduct view={view} onCreated={(product) => setView({ name: "add", product, can: view.can, quick })} onCancel={scanAgain} />;
+    return (
+      <CreateProduct
+        view={view}
+        onCreated={(product) => setView({ name: "add", product, can: view.can, quick, expiryHint: view.expiryHint })}
+        onCancel={scanAgain}
+      />
+    );
   }
 
-  const { product, can } = view;
-  const back = () => setView({ name: "menu", product, can });
+  const { product, can, expiryHint } = view;
+  const back = () => setView({ name: "menu", product, can, expiryHint });
   const done = (result: ActionResult) => {
     if (!result.ok) return toast.error(result.message);
     toast.success(`${result.message} · ${result.product.name}`);
@@ -214,7 +223,7 @@ function ScanSheet({
               key={key}
               type="button"
               disabled={!enabled}
-              onClick={() => setView({ name: key, product, can })}
+              onClick={() => setView({ name: key, product, can, expiryHint })}
               className={cn(
                 "flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl border text-sm font-medium transition-colors disabled:opacity-40",
                 key === "sale" ? "col-span-2 bg-primary text-primary-foreground border-primary hover:bg-primary/90" : "bg-card hover:bg-muted",
@@ -237,7 +246,9 @@ function ScanSheet({
   }
 
   const kind = view.name;
-  return <QuantityForm kind={kind} product={product} quick={view.quick ?? false} onBack={view.quick ? scanAgain : back} onDone={done} />;
+  return (
+    <QuantityForm kind={kind} product={product} quick={view.quick ?? false} expiryHint={expiryHint ?? null} onBack={view.quick ? scanAgain : back} onDone={done} />
+  );
 }
 
 function QuickToggle({ quick, setQuick }: { quick: boolean; setQuick: (value: boolean) => void }) {
@@ -347,12 +358,15 @@ function QuantityForm({
   kind,
   product,
   quick,
+  expiryHint,
   onBack,
   onDone,
 }: {
   kind: "add" | "remove" | "sale";
   product: ScannedProduct;
   quick: boolean;
+  /** Expiry read from a DataMatrix: wins over the last one typed. */
+  expiryHint: string | null;
   onBack: () => void;
   onDone: (result: ActionResult) => void;
 }) {
@@ -362,8 +376,8 @@ function QuantityForm({
   const title = { add: "Sumar stock", remove: "Restar stock", sale: "Venta" }[kind];
 
   useEffect(() => {
-    if (kind === "add") setExpiry(localStorage.getItem(LAST_EXPIRY_KEY) ?? "");
-  }, [kind]);
+    if (kind === "add") setExpiry(expiryHint ?? localStorage.getItem(LAST_EXPIRY_KEY) ?? "");
+  }, [kind, expiryHint]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -427,14 +441,16 @@ function CreateProduct({
   onCancel: () => void;
 }) {
   const pick = (options: Option[], preferred: string) => options.find((option) => option.name === preferred)?.id ?? options[0]?.id ?? "";
-  const [name, setName] = useState("");
+  const catalog = view.catalog;
+  const [name, setName] = useState(catalog?.name ?? "");
   const [categoryId, setCategoryId] = useState(pick(view.categories, "Medicamento"));
   const [unitId, setUnitId] = useState(pick(view.units, "Caja"));
   const [pending, startTransition] = useTransition();
-  const [searching, setSearching] = useState(true);
+  const [searching, setSearching] = useState(!catalog);
 
-  // Look the barcode up in public databases and prefill the name if the field is still empty.
+  // Not in the ANMAT catalog: look the barcode up in public databases and prefill the name.
   useEffect(() => {
+    if (catalog) return;
     let active = true;
     suggestProductNameAction(view.barcode)
       .then((suggested) => {
@@ -445,7 +461,7 @@ function CreateProduct({
     return () => {
       active = false;
     };
-  }, [view.barcode]);
+  }, [view.barcode, catalog]);
 
   if (!view.can.canEditProduct) {
     return (
@@ -464,7 +480,16 @@ function CreateProduct({
         onSubmit={(event) => {
           event.preventDefault();
           startTransition(async () => {
-            const result = await quickCreateProductAction({ barcode: view.barcode, name, categoryId, unitId });
+            const details = catalog
+              ? {
+                  activeIngredient: catalog.activeIngredient,
+                  concentration: catalog.concentration,
+                  pharmaceuticalForm: catalog.pharmaceuticalForm,
+                  presentation: catalog.presentation,
+                  laboratory: catalog.laboratory,
+                }
+              : undefined;
+            const result = await quickCreateProductAction({ barcode: view.barcode, name, categoryId, unitId, details });
             if (!result.ok) return void toast.error(result.message);
             toast.success(result.message);
             onCreated(result.product);
@@ -474,6 +499,12 @@ function CreateProduct({
         <Field label={searching ? "Nombre · buscando…" : "Nombre"}>
           <input required autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="Ej: Ibuprofeno 400 mg x 20" className={select} />
         </Field>
+        {catalog ? (
+          <p className="bg-muted/60 rounded-lg px-3 py-2 text-xs leading-relaxed">
+            <span className="text-foreground font-medium">Encontrado en ANMAT:</span> {catalog.activeIngredient} · {catalog.pharmaceuticalForm} ·{" "}
+            {catalog.presentation} · {catalog.laboratory}
+          </p>
+        ) : null}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Categoría">
             <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)} className={select}>

@@ -2,7 +2,7 @@
 
 import { Flashlight, FlashlightOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { hasValidCheckDigit, normalizeBarcode } from "@/shared/domain/barcode";
+import { hasValidCheckDigit, normalizeBarcode, parseGs1 } from "@/shared/domain/barcode";
 
 /** Formats printed on medicine boxes (EAN-13 mostly) plus the common 1D/2D ones. */
 const FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code", "data_matrix"];
@@ -37,7 +37,12 @@ type NativeDetectorCtor = (new (options: { formats: string[] }) => NativeDetecto
  * Live camera barcode reader. Uses the browser's native BarcodeDetector when present (Android Chrome),
  * otherwise ZXing (iPhone Safari, desktop). Calls `onDetected` once per code; the parent unmounts it.
  */
-export function CameraScanner({ onDetected }: { onDetected: (code: string) => void }) {
+/** Extra data read from the code itself (GS1 DataMatrix on medicine boxes). */
+export interface ScanHint {
+  expiry?: string | null;
+}
+
+export function CameraScanner({ onDetected }: { onDetected: (code: string, hint?: ScanHint) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const trackRef = useRef<MediaStreamTrack | null>(null);
   const doneRef = useRef(false);
@@ -54,13 +59,15 @@ export function CameraScanner({ onDetected }: { onDetected: (code: string) => vo
     let candidate = { code: "", hits: 0 };
 
     function emit(raw: string) {
-      const code = normalizeBarcode(raw);
+      // DataMatrix (GS1): use the product's GTIN as the code and keep the printed expiry.
+      const gs1 = parseGs1(raw);
+      const code = gs1 ? gs1.gtin : normalizeBarcode(raw);
       if (!code || doneRef.current || !hasValidCheckDigit(code)) return;
       candidate = candidate.code === code ? { code, hits: candidate.hits + 1 } : { code, hits: 1 };
       if (candidate.hits < CONFIRMATIONS) return;
       doneRef.current = true;
       navigator.vibrate?.(60);
-      callbackRef.current(code);
+      callbackRef.current(code, gs1 ? { expiry: gs1.expiry } : undefined);
     }
 
     function watchTorch(media: MediaStream) {
