@@ -57,7 +57,7 @@ const STATUS_OPTIONS: SelectOption[] = [
   { value: "INACTIVE", label: "Inactivo" },
 ];
 
-export function ProductForm({ categories, units, suppliers, product, defaultMinStock, currency = "ARS" }: ProductFormProps) {
+export function ProductForm({ categories, units, suppliers, product, defaultMinStock }: ProductFormProps) {
   const isEdit = !!product;
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     isEdit ? updateProductAction : createProductAction,
@@ -103,11 +103,12 @@ export function ProductForm({ categories, units, suppliers, product, defaultMinS
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-lg font-medium">Stock y precios</legend>
+        <legend className="mb-2 text-lg font-medium">Stock</legend>
         <FormField {...field("minStock")} label="Stock mínimo" inputMode="numeric" />
         <FormField {...field("maxStock")} label="Stock máximo" inputMode="numeric" />
-        <FormField {...field("costPrice")} label={`Precio de costo (${currency})`} inputMode="decimal" />
-        <FormField {...field("salePrice")} label={`Precio de venta (${currency})`} inputMode="decimal" />
+        {/* Prices are not managed here (they come from Cofaloza); keep stored values untouched. */}
+        <input type="hidden" name="costPrice" defaultValue={defaults.costPrice ?? ""} />
+        <input type="hidden" name="salePrice" defaultValue={defaults.salePrice ?? ""} />
         <SelectField {...field("usualSupplierId")} label="Proveedor habitual" options={suppliers} placeholder="Sin proveedor" />
         <FormField {...field("location")} label="Ubicación" hint="Estante, góndola o depósito." />
         <SelectField {...field("status")} label="Estado" options={STATUS_OPTIONS} />

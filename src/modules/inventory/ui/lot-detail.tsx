@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { type CalendarDate, daysUntil, formatDate, formatDateTime } from "@/shared/domain/dates";
-import { formatMoney } from "@/shared/domain/money";
 import type { LotListItem } from "../application/ports";
 import { LotStatusBadges, daysLeftLabel } from "./lot-status-badges";
 
@@ -15,7 +14,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Presentational: the facts of one lot. */
-export function LotDetail({ lot, today, thresholds, currency }: { lot: LotListItem; today: CalendarDate; thresholds?: readonly number[]; currency?: string }) {
+export function LotDetail({ lot, today, thresholds }: { lot: LotListItem; today: CalendarDate; thresholds?: readonly number[]; currency?: string }) {
   return (
     <Card>
       <CardHeader>
@@ -36,7 +35,6 @@ export function LotDetail({ lot, today, thresholds, currency }: { lot: LotListIt
           <Row label="Recibido">{formatDateTime(lot.receivedAt)}</Row>
           <Row label="Proveedor">{lot.supplierName}</Row>
           <Row label="Factura">{lot.invoiceNumber}</Row>
-          <Row label="Costo unitario">{lot.unitCost ? formatMoney(lot.unitCost, { currency }) : null}</Row>
           <Row label="Ubicación">{lot.location}</Row>
           <Row label="Notas">{lot.notes}</Row>
         </dl>

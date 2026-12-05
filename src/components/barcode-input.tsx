@@ -25,5 +25,5 @@ export function BarcodeInput({ onScan, ...fieldProps }: BarcodeInputProps) {
     if (code) onScan(code);
   }
 
-  return <FormField autoComplete="off" inputMode="text" enterKeyHint="search" {...fieldProps} onKeyDown={handleKeyDown} />;
+  return <FormField data-wedge="ignore" autoComplete="off" inputMode="text" enterKeyHint="search" {...fieldProps} onKeyDown={handleKeyDown} />;
 }

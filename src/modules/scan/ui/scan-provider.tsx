@@ -1,14 +1,14 @@
 "use client";
 
-import { ArrowLeft, Loader2, Minus, Plus, ScanBarcode, ShoppingCart, Tag } from "lucide-react";
-import { type FormEvent, type ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
+import { ArrowLeft, Loader2, Minus, Plus, ScanBarcode, ShoppingCart } from "lucide-react";
+import { type FormEvent, type ReactNode, createContext, useCallback, useContext, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { formatDate } from "@/shared/domain/dates";
-import { formatMoney } from "@/shared/domain/money";
 import { normalizeBarcode } from "@/shared/domain/barcode";
 import { cn } from "@/shared/lib/utils";
+import { DEFAULT_WEDGE_OPTIONS, WedgeDetector, type WedgeFeedResult } from "../domain/wedge-detector";
 import { CameraScanner } from "./camera-scanner";
 import {
   type ActionResult,
@@ -20,14 +20,13 @@ import {
   lookupBarcodeAction,
   quickCreateProductAction,
   removeStockAction,
-  updatePriceAction,
 } from "./scan-actions";
 
 type View =
   | { name: "camera" }
   | { name: "loading"; code: string }
   | { name: "menu"; product: ScannedProduct; can: ScanPermissions; last?: string }
-  | { name: "add" | "remove" | "sale" | "price"; product: ScannedProduct; can: ScanPermissions }
+  | { name: "add" | "remove" | "sale"; product: ScannedProduct; can: ScanPermissions }
   | { name: "create"; barcode: string; can: ScanPermissions; categories: Option[]; units: Option[] }
   | { name: "error"; message: string };
 
@@ -39,14 +38,18 @@ interface ScanContextValue {
 const ScanContext = createContext<ScanContextValue>({ openScanner: () => {} });
 export const useScanner = () => useContext(ScanContext);
 
-/** Keyboard-wedge scanners type a whole code in well under this per key, then press Enter. */
-const WEDGE_MAX_KEY_GAP_MS = 45;
-const WEDGE_MIN_LENGTH = 6;
+/** Inputs that handle scanner input themselves (barcode fields): the global listener leaves them alone. */
+function handlesScansItself(target: EventTarget | null) {
+  return target instanceof HTMLElement && target.closest("[data-wedge='ignore']") !== null;
+}
 
-function isTypingTarget(target: EventTarget | null) {
-  const el = target as HTMLElement | null;
-  if (!el) return false;
-  return el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
+/** The scanner typed into a text field before we knew it was a scan: take those characters back out. */
+function removeTypedCode(target: EventTarget | null, typed: string) {
+  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
+  if (!target.value.endsWith(typed)) return;
+  const proto = target instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(target, target.value.slice(0, -typed.length));
+  target.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 export function ScanProvider({ children }: { children: ReactNode }) {
@@ -74,28 +77,38 @@ export function ScanProvider({ children }: { children: ReactNode }) {
     [lookup],
   );
 
-  // USB barcode scanner on the PC: catches fast keystrokes ending in Enter anywhere outside a text field.
-  const buffer = useRef({ text: "", last: 0 });
+  // USB barcode scanner on the PC (Honeywell 1250g in USB keyboard mode, or any keyboard-wedge
+  // scanner): a burst of fast keystrokes, with or without Enter/Tab at the end, anywhere on the page.
   useEffect(() => {
+    const detector = new WedgeDetector();
+    let idleTimer = 0;
+    let lastTarget: EventTarget | null = null;
+
+    function accept(result: WedgeFeedResult, target: EventTarget | null) {
+      if (result.kind !== "code") return false;
+      removeTypedCode(target, result.typed);
+      lookup(result.code);
+      return true;
+    }
+
     function onKey(event: KeyboardEvent) {
-      if (isTypingTarget(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
-      const now = performance.now();
-      const state = buffer.current;
-      if (now - state.last > WEDGE_MAX_KEY_GAP_MS * 3) state.text = "";
-      state.last = now;
-      if (event.key === "Enter") {
-        const code = normalizeBarcode(state.text);
-        state.text = "";
-        if (code.length >= WEDGE_MIN_LENGTH) {
-          event.preventDefault();
-          lookup(code);
-        }
+      if (event.ctrlKey || event.metaKey || event.altKey || handlesScansItself(event.target)) return;
+      window.clearTimeout(idleTimer);
+      lastTarget = event.target;
+      if (accept(detector.feed(event.key, event.timeStamp || performance.now()), event.target)) {
+        event.preventDefault();
+        event.stopPropagation();
         return;
       }
-      if (event.key.length === 1) state.text += event.key;
+      if (detector.pending) {
+        idleTimer = window.setTimeout(() => accept(detector.flush(performance.now()), lastTarget), DEFAULT_WEDGE_OPTIONS.maxKeyGapMs + 20);
+      }
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => {
+      window.clearTimeout(idleTimer);
+      window.removeEventListener("keydown", onKey, { capture: true });
+    };
   }, [lookup]);
 
   return (
@@ -155,7 +168,6 @@ function ScanSheet({ view, setView, lookup, close }: { view: View; setView: (vie
   if (view.name === "menu") {
     const actions = [
       { key: "add", label: "Sumar stock", icon: Plus, enabled: can.canWriteStock },
-      { key: "price", label: "Precio", icon: Tag, enabled: true },
       { key: "remove", label: "Restar stock", icon: Minus, enabled: can.canWriteStock },
       { key: "sale", label: "Venta", icon: ShoppingCart, enabled: can.canWriteStock },
     ] as const;
@@ -171,7 +183,7 @@ function ScanSheet({ view, setView, lookup, close }: { view: View; setView: (vie
               onClick={() => setView({ name: key, product, can })}
               className={cn(
                 "flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl border text-sm font-medium transition-colors disabled:opacity-40",
-                key === "sale" ? "bg-primary text-primary-foreground border-primary hover:bg-primary/90" : "bg-card hover:bg-muted",
+                key === "sale" ? "col-span-2 bg-primary text-primary-foreground border-primary hover:bg-primary/90" : "bg-card hover:bg-muted",
               )}
             >
               <Icon className="size-5" aria-hidden="true" />
@@ -187,10 +199,6 @@ function ScanSheet({ view, setView, lookup, close }: { view: View; setView: (vie
         </div>
       </Frame>
     );
-  }
-
-  if (view.name === "price") {
-    return <PriceForm product={product} canEdit={can.canEditProduct} onBack={back} onDone={done} />;
   }
 
   const kind = view.name;
@@ -211,8 +219,7 @@ function Frame({ title, subtitle, children }: { title: string; subtitle?: string
 
 function ProductFacts({ product }: { product: ScannedProduct }) {
   return (
-    <dl className="grid grid-cols-3 divide-x rounded-xl border text-center">
-      <Fact label="Precio" value={product.salePrice ? formatMoney(product.salePrice) : "—"} />
+    <dl className="grid grid-cols-2 divide-x rounded-xl border text-center">
       <Fact label="Stock" value={`${product.available}`} />
       <Fact label="Vence" value={product.nextExpiry ? formatDate(product.nextExpiry).slice(3) : "—"} />
     </dl>
@@ -243,6 +250,7 @@ function ManualCode({ onSubmit }: { onSubmit: (code: string) => void }) {
         value={code}
         onChange={(event) => setCode(event.target.value)}
         inputMode="numeric"
+        data-wedge="ignore"
         placeholder="O escribí el código"
         className="border-input bg-card focus-visible:ring-ring/40 h-10 min-w-0 flex-1 rounded-lg border px-3 text-sm outline-none focus-visible:ring-[3px]"
       />
@@ -290,7 +298,6 @@ function QuantityForm({
   const [lot, setLot] = useState("");
   const [pending, startTransition] = useTransition();
   const title = { add: "Sumar stock", remove: "Restar stock", sale: "Venta" }[kind];
-  const total = kind === "sale" && product.salePrice ? Number(product.salePrice) * quantity : null;
 
   useEffect(() => {
     if (kind === "add") setExpiry(localStorage.getItem(LAST_EXPIRY_KEY) ?? "");
@@ -334,11 +341,6 @@ function QuantityForm({
         {kind !== "add" && (
           <p className="text-muted-foreground text-sm">
             Disponible: <span className="text-foreground font-medium">{product.available}</span>
-            {total !== null && (
-              <>
-                {" · "}Total: <span className="text-foreground font-semibold">{formatMoney(total.toFixed(2))}</span>
-              </>
-            )}
           </p>
         )}
         <div className="flex gap-2">
@@ -354,36 +356,6 @@ function QuantityForm({
   );
 }
 
-function PriceForm({ product, canEdit, onBack, onDone }: { product: ScannedProduct; canEdit: boolean; onBack: () => void; onDone: (result: ActionResult) => void }) {
-  const [price, setPrice] = useState(product.salePrice?.replace(".", ",") ?? "");
-  const [pending, startTransition] = useTransition();
-  return (
-    <Frame title="Precio" subtitle={product.name}>
-      <p className="text-center text-4xl font-semibold tracking-tight tabular-nums">{product.salePrice ? formatMoney(product.salePrice) : "Sin precio"}</p>
-      {canEdit && (
-        <form
-          className="grid gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            startTransition(async () => onDone(await updatePriceAction({ productId: product.id, salePrice: price })));
-          }}
-        >
-          <Field label="Nuevo precio">
-            <input value={price} onChange={(event) => setPrice(event.target.value)} inputMode="decimal" className="border-input h-11 w-full rounded-lg border px-3 outline-none" />
-          </Field>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onBack} className="h-11">
-              <ArrowLeft className="size-4" />
-            </Button>
-            <Button type="submit" disabled={pending} className="h-11 flex-1">Guardar precio</Button>
-          </div>
-        </form>
-      )}
-      {!canEdit && <Button variant="outline" onClick={onBack}>Volver</Button>}
-    </Frame>
-  );
-}
-
 function CreateProduct({
   view,
   onCreated,
@@ -395,7 +367,6 @@ function CreateProduct({
 }) {
   const pick = (options: Option[], preferred: string) => options.find((option) => option.name === preferred)?.id ?? options[0]?.id ?? "";
   const [name, setName] = useState("");
-  const [price, setPrice] = useState("");
   const [categoryId, setCategoryId] = useState(pick(view.categories, "Medicamento"));
   const [unitId, setUnitId] = useState(pick(view.units, "Caja"));
   const [pending, startTransition] = useTransition();
@@ -417,7 +388,7 @@ function CreateProduct({
         onSubmit={(event) => {
           event.preventDefault();
           startTransition(async () => {
-            const result = await quickCreateProductAction({ barcode: view.barcode, name, salePrice: price, categoryId, unitId });
+            const result = await quickCreateProductAction({ barcode: view.barcode, name, categoryId, unitId });
             if (!result.ok) return void toast.error(result.message);
             toast.success(result.message);
             onCreated(result.product);
@@ -426,9 +397,6 @@ function CreateProduct({
       >
         <Field label="Nombre">
           <input required autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="Ej: Ibuprofeno 400 mg x 20" className={select} />
-        </Field>
-        <Field label="Precio de venta">
-          <input value={price} onChange={(event) => setPrice(event.target.value)} inputMode="decimal" placeholder="0,00" className={select} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Categoría">

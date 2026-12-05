@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/shared/domain/dates";
-import { formatMoney } from "@/shared/domain/money";
 import type { ProductRecord } from "../application/ports";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -27,7 +26,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Presentational: read-only product data grouped like the form. */
-export function ProductDetail({ product, currency }: { product: ProductRecord; currency?: string }) {
+export function ProductDetail({ product }: { product: ProductRecord; currency?: string }) {
   return (
     <div className="grid gap-4">
       <Section title="Datos generales">
@@ -46,11 +45,9 @@ export function ProductDetail({ product, currency }: { product: ProductRecord; c
         <Row label="Presentación">{product.presentation}</Row>
         <Row label="Contenido por envase">{product.contentPerPackage}</Row>
       </Section>
-      <Section title="Stock y precios">
+      <Section title="Stock">
         <Row label="Stock mínimo">{product.minStock}</Row>
         <Row label="Stock máximo">{product.maxStock}</Row>
-        <Row label="Precio de costo">{formatMoney(product.costPrice, { currency })}</Row>
-        <Row label="Precio de venta">{product.salePrice ? formatMoney(product.salePrice, { currency }) : null}</Row>
         <Row label="Proveedor habitual">{product.usualSupplierName}</Row>
         <Row label="Ubicación">{product.location}</Row>
       </Section>

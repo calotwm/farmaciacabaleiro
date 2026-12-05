@@ -229,7 +229,6 @@ export function ReceiptEditor({ receipt, expected }: ReceiptEditorProps) {
                   <TableHead>Vencimiento</TableHead>
                   <TableHead>Cantidad</TableHead>
                   <TableHead>Dañadas</TableHead>
-                  <TableHead>Costo unitario</TableHead>
                   <TableHead>
                     <span className="sr-only">Acciones</span>
                   </TableHead>
@@ -283,16 +282,6 @@ export function ReceiptEditor({ receipt, expected }: ReceiptEditorProps) {
                           autoComplete="off"
                           aria-label={`Unidades dañadas de ${label}`}
                           className={cn(INPUT_CLASS, "w-24")}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <input
-                          value={line.unitCost}
-                          onChange={(event) => updateLine(line.key, { unitCost: event.target.value })}
-                          inputMode="decimal"
-                          autoComplete="off"
-                          aria-label={`Costo unitario de ${label}`}
-                          className={cn(INPUT_CLASS, "w-28")}
                         />
                       </TableCell>
                       <TableCell>
