@@ -31,7 +31,7 @@ export interface KpiCard {
   breakdown?: { label: string; value: number; href: string }[];
 }
 
-const lotsExpiringHref = (today: CalendarDate, days: number) => `/lotes?expiryFrom=${today}&expiryTo=${addDays(today, days)}`;
+const lotsExpiringHref = (_today: CalendarDate, days: number) => `/vencimientos?bucket=d${days}`;
 
 /** Maps raw numbers to cards, each linking to the list filtered the same way the number was counted. */
 export function buildStockCards(kpis: StockKpis, today: CalendarDate): KpiCard[] {
@@ -39,14 +39,14 @@ export function buildStockCards(kpis: StockKpis, today: CalendarDate): KpiCard[]
   const expiringTotal = widest?.count ?? 0;
   return [
     { id: "products", label: "Productos activos", value: kpis.activeProducts, href: "/productos?status=ACTIVE", tone: "default" },
-    { id: "units", label: "Unidades en stock", value: kpis.totalUnits, href: "/lotes", tone: "default" },
+    { id: "units", label: "Unidades en stock", value: kpis.totalUnits, href: "/productos", tone: "default" },
     { id: "low", label: "Stock bajo", value: kpis.lowStock, href: "/productos?stock=low", tone: kpis.lowStock > 0 ? "warning" : "default" },
     { id: "out", label: "Sin stock", value: kpis.outOfStock, href: "/productos?stock=out", tone: kpis.outOfStock > 0 ? "danger" : "default" },
     {
       id: "expiring",
-      label: "Lotes por vencer",
+      label: "Por vencer",
       value: expiringTotal,
-      href: widest ? lotsExpiringHref(today, widest.days) : "/lotes",
+      href: widest ? lotsExpiringHref(today, widest.days) : "/vencimientos",
       tone: expiringTotal > 0 ? "warning" : "default",
       caption: widest ? `hasta ${widest.days} días` : undefined,
       breakdown: kpis.expiring.map((window) => ({ label: `${window.days} días`, value: window.count, href: lotsExpiringHref(today, window.days) })),
@@ -55,7 +55,7 @@ export function buildStockCards(kpis: StockKpis, today: CalendarDate): KpiCard[]
       id: "expired",
       label: "Vencidos con stock",
       value: kpis.expiredWithStock,
-      href: "/lotes?status=EXPIRED&withStock=1",
+      href: "/vencimientos?bucket=expired",
       tone: kpis.expiredWithStock > 0 ? "danger" : "default",
     },
   ];

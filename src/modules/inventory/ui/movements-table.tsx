@@ -18,9 +18,7 @@ export function MovementsTable({ movements }: { movements: MovementListItem[] })
           <TableHead>Fecha</TableHead>
           <TableHead>Tipo</TableHead>
           <TableHead>Producto</TableHead>
-          <TableHead>Lote</TableHead>
           <TableHead className="text-right">Cantidad</TableHead>
-          <TableHead className="text-right">Saldo del lote</TableHead>
           <TableHead>Motivo</TableHead>
           <TableHead>Usuario</TableHead>
         </TableRow>
@@ -28,7 +26,7 @@ export function MovementsTable({ movements }: { movements: MovementListItem[] })
       <TableBody>
         {movements.length === 0 ? (
           <TableRow>
-            <TableCell colSpan={8} className="text-muted-foreground text-center">
+            <TableCell colSpan={6} className="text-muted-foreground text-center">
               No hay movimientos que coincidan con los filtros.
             </TableCell>
           </TableRow>
@@ -47,16 +45,10 @@ export function MovementsTable({ movements }: { movements: MovementListItem[] })
                     {movement.productName}
                   </Link>
                 </TableCell>
-                <TableCell>
-                  <Link href={`/lotes/${movement.lotId}`} className="underline-offset-4 hover:underline">
-                    {movement.lotNumber}
-                  </Link>
-                </TableCell>
                 <TableCell className={cn("text-right tabular-nums", direction > 0 && "text-emerald-700 dark:text-emerald-400")}>
                   {sign}
                   {movement.quantity}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{movement.balanceAfter}</TableCell>
                 <TableCell>{[movement.reasonName, movement.reasonText].filter(Boolean).join(": ") || "-"}</TableCell>
                 <TableCell>{movement.userName}</TableCell>
               </TableRow>

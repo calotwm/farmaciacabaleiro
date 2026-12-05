@@ -57,7 +57,7 @@ const optionalMoney = z
   .nullish()
   .transform((value) => value ?? null);
 
-/** DD/MM/AAAA (exact day) or MM/AAAA (last day of the month). */
+/** DD/MM/AAAA (exact day), MM/AAAA or MM/AA (last day of the month). */
 export function parseExpiryInput(raw: string): CalendarDate | null {
   return parseDisplayDate(raw) ?? expiryFromMonthYear(raw);
 }
@@ -68,7 +68,7 @@ const expiry = z
   .min(1, "Ingresá la fecha de vencimiento.")
   .transform((value, ctx) => {
     const parsed = parseExpiryInput(value);
-    if (!parsed) ctx.issues.push({ code: "custom", message: "Ingresá la fecha como DD/MM/AAAA o MM/AAAA.", input: value });
+    if (!parsed) ctx.issues.push({ code: "custom", message: "Ingresá el vencimiento como MM/AA o MM/AAAA.", input: value });
     return parsed ?? "";
   });
 

@@ -14,7 +14,6 @@ export function ClosedCountTable({ lines, today }: { lines: CountLineView[]; tod
       <TableHeader>
         <TableRow>
           <TableHead>Producto</TableHead>
-          <TableHead>Lote</TableHead>
           <TableHead>Vencimiento</TableHead>
           <TableHead className="text-right">Esperado</TableHead>
           <TableHead className="text-right">Contado</TableHead>
@@ -31,11 +30,6 @@ export function ClosedCountTable({ lines, today }: { lines: CountLineView[]; tod
               <TableCell className="font-medium">
                 <Link href={`/productos/${line.productId}`} className="underline-offset-4 hover:underline">
                   {line.productName}
-                </Link>
-              </TableCell>
-              <TableCell>
-                <Link href={`/lotes/${line.lotId}`} className="underline-offset-4 hover:underline">
-                  {line.lotNumber}
                 </Link>
               </TableCell>
               <TableCell>

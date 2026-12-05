@@ -55,12 +55,12 @@ const STATUS_TEXT: Partial<Record<LotStatus, string>> = {
 
 const BLOCK_MODES: SelectOption[] = [
   { value: "UNITS", label: "Algunas unidades" },
-  { value: "QUARANTINE", label: "Todo el lote en cuarentena" },
-  { value: "BLOCKED", label: "Todo el lote bloqueado" },
+  { value: "QUARANTINE", label: "Todo ese vencimiento en cuarentena" },
+  { value: "BLOCKED", label: "Todo ese vencimiento bloqueado" },
 ];
 const UNBLOCK_MODES: SelectOption[] = [
   { value: "UNITS", label: "Algunas unidades" },
-  { value: "LOT", label: "Todo el lote (vuelve a estar disponible)" },
+  { value: "LOT", label: "Todo ese vencimiento (vuelve a estar disponible)" },
 ];
 
 function toLotState(lot: FormLot, productId: string): LotState {
@@ -69,7 +69,7 @@ function toLotState(lot: FormLot, productId: string): LotState {
 
 function lotLabel(lot: FormLot, today: string): string {
   const status = STATUS_TEXT[effectiveLotStatus(lot, today)];
-  return `${lot.lotNumber} · vence ${formatDate(lot.expiryDate)} · ${lot.currentQuantity} u.${status ? ` · ${status}` : ""}`;
+  return `Vence ${formatDate(lot.expiryDate).slice(3)} · ${lot.currentQuantity} u.${status ? ` · ${status}` : ""}`;
 }
 
 /** The Spanish message of a domain error (what the server would answer), for the live preview. */
@@ -105,7 +105,7 @@ export function MovementForm({ product, today, lots, reasons, allowedTypes, init
       return {
         lines: plan.movements.map((movement) => {
           const lot = lots.find((candidate) => candidate.id === movement.lotId);
-          return { id: movement.lotId, text: `${movement.quantity} u. del lote ${lot?.lotNumber ?? ""} (vence ${lot ? formatDate(lot.expiryDate) : ""})` };
+          return { id: movement.lotId, text: `${movement.quantity} u. que vencen ${lot ? formatDate(lot.expiryDate).slice(3) : ""}` };
         }),
         error: null,
       };
@@ -163,20 +163,22 @@ export function MovementForm({ product, today, lots, reasons, allowedTypes, init
 
       {type === "ENTRY" ? (
         <fieldset className="grid gap-4 sm:grid-cols-2">
-          <legend className="mb-2 text-lg font-medium">Datos del lote</legend>
-          <FormField name="lotNumber" label="Número de lote" defaultValue={value("lotNumber")} errors={errors.lotNumber} required autoFocus />
+          <legend className="mb-2 text-lg font-medium">Ingreso</legend>
+          {/* Lots are not tracked by number: stock is kept per expiry month. */}
+          <input type="hidden" name="lotNumber" value="S/L" />
           <FormField
             name="expiryDate"
             label="Vencimiento"
             defaultValue={value("expiryDate")}
             errors={errors.expiryDate}
-            placeholder="MM/AAAA"
+            placeholder="MM/AA o MM/AAAA"
             hint="Vale hasta el último día del mes."
             inputMode="numeric"
             onChange={(event) => {
               event.currentTarget.value = formatExpiryTyping(event.currentTarget.value);
             }}
             required
+            autoFocus
           />
           <FormField name="quantity" label="Cantidad" value={quantity} onChange={(event) => setQuantity(event.target.value)} errors={errors.quantity} inputMode="numeric" required />
           <FormField name="invoiceNumber" label="Factura" defaultValue={value("invoiceNumber")} errors={errors.invoiceNumber} />
@@ -187,14 +189,14 @@ export function MovementForm({ product, today, lots, reasons, allowedTypes, init
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
             name="lotId"
-            label={type === "EXIT" ? "Lote (opcional)" : "Lote"}
+            label={type === "EXIT" ? "Vencimiento (opcional)" : "Vencimiento"}
             options={lotOptions}
-            placeholder={type === "EXIT" ? "Automático: el que vence primero" : "Elegí un lote"}
+            placeholder={type === "EXIT" ? "Automático: el que vence primero" : "Elegí un vencimiento"}
             value={lotId}
             onChange={(event) => setLotId(event.target.value)}
             errors={errors.lotId}
             required={needsLot}
-            hint={type === "EXIT" ? "Por defecto se descuenta del lote que vence primero (FEFO)." : undefined}
+            hint={type === "EXIT" ? "Por defecto se descuenta lo que vence primero." : undefined}
           />
           {type === "BLOCK" || type === "UNBLOCK" ? (
             <SelectField
@@ -223,7 +225,7 @@ export function MovementForm({ product, today, lots, reasons, allowedTypes, init
         <div role="status" aria-live="polite" className="rounded-md border p-3 text-sm">
           <p className="font-medium">Sugerencia FEFO (se aplica al confirmar)</p>
           {exitPreview === null ? (
-            <p className="text-muted-foreground">Ingresá la cantidad para ver de qué lotes se descuenta. Disponible: {product.available}.</p>
+            <p className="text-muted-foreground">Ingresá la cantidad para ver de qué vencimientos se descuenta. Disponible: {product.available}.</p>
           ) : exitPreview.error ? (
             <p className="text-destructive">{exitPreview.error}</p>
           ) : (

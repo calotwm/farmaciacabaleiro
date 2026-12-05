@@ -41,7 +41,7 @@ export default async function CountPage({ params }: { params: Promise<{ id: stri
           <Badge variant={open ? "default" : "secondary"}>{open ? "Abierto" : "Cerrado"}</Badge>
         </div>
         <p className="text-muted-foreground text-sm">
-          {count.createdByName} · {count.notes ?? "Todos los lotes con stock"}
+          {count.createdByName} · {count.notes ?? "Todo el stock"}
           {count.closedAt ? ` · Cerrado el ${formatDateTime(count.closedAt)}` : ""}
         </p>
         <p className="text-sm">
@@ -62,7 +62,7 @@ export default async function CountPage({ params }: { params: Promise<{ id: stri
       ) : (
         <>
           <p role="status" data-testid="count-closed-summary">
-            Conteo cerrado: {summary.counted} lotes contados, {summary.withDifference} con diferencias, {summary.uncounted} sin contar. Las
+            Conteo cerrado: {summary.counted} renglones contados, {summary.withDifference} con diferencias, {summary.uncounted} sin contar. Las
             correcciones están en{" "}
             <Link href={`/movimientos?type=COUNT_CORRECTION_IN`} className="underline underline-offset-4">
               Movimientos

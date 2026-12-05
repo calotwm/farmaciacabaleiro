@@ -125,6 +125,8 @@ describe("parseDisplayDate", () => {
 describe("expiryFromMonthYear", () => {
   it("returns the last day of the month", () => {
     expect(expiryFromMonthYear("01/2026")).toBe("2026-01-31");
+    expect(expiryFromMonthYear("12/26")).toBe("2026-12-31");
+    expect(expiryFromMonthYear("02/28")).toBe("2028-02-29");
     expect(expiryFromMonthYear("04/2026")).toBe("2026-04-30");
     expect(expiryFromMonthYear("02/2026")).toBe("2026-02-28");
     expect(expiryFromMonthYear("02/2028")).toBe("2028-02-29");

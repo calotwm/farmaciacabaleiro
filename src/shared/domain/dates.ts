@@ -19,7 +19,7 @@ export type CalendarDate = string;
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DISPLAY_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
-const MONTH_YEAR = /^(\d{1,2})\/(\d{4})$/;
+const MONTH_YEAR = /^(\d{1,2})\/(\d{2}|\d{4})$/;
 const MS_PER_DAY = 86_400_000;
 
 function pad(value: number, width = 2): string {
@@ -93,12 +93,12 @@ export function parseDisplayDate(input: string): CalendarDate | null {
   return buildCalendarDate(Number(match[3]), Number(match[2]), Number(match[1]));
 }
 
-/** MM/AAAA -> last day of that month (the lot is valid through that whole day). */
+/** MM/AAAA or MM/AA (20AA) -> last day of that month (stock is valid through that whole day). */
 export function expiryFromMonthYear(input: string): CalendarDate | null {
   const match = MONTH_YEAR.exec(input.trim());
   if (!match) return null;
   const month = Number(match[1]);
-  const year = Number(match[2]);
+  const year = match[2]!.length === 2 ? 2000 + Number(match[2]) : Number(match[2]);
   if (month < 1 || month > 12) return null;
   return buildCalendarDate(year, month, daysInMonth(year, month));
 }
@@ -152,7 +152,7 @@ export function splitCalendarDate(date: CalendarDate): { year: number; month: nu
 }
 
 /**
- * As-you-type mask for expiry dates on a numeric keypad (no "/" key): MM/AAAA only, as printed on
+ * As-you-type mask for expiry dates on a numeric keypad (no "/" key): MM/AA or MM/AAAA, as printed on
  * medicine boxes. Keeps up to 6 digits and inserts the slash ("122026" → "12/2026"). No trailing
  * slash is added, so backspace works naturally.
  */

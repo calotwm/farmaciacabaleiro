@@ -35,10 +35,9 @@ export function ProductStockSection({ stock, productId, thresholds }: { stock: P
       </div>
 
       <Table>
-        <caption className="sr-only">Lotes con stock, del que vence primero al que vence último</caption>
+        <caption className="sr-only">Stock por vencimiento, del que vence primero al que vence último</caption>
         <TableHeader>
           <TableRow>
-            <TableHead>Lote</TableHead>
             <TableHead>Vencimiento</TableHead>
             <TableHead>Días restantes</TableHead>
             <TableHead>Cantidad</TableHead>
@@ -50,19 +49,14 @@ export function ProductStockSection({ stock, productId, thresholds }: { stock: P
         <TableBody>
           {stock.lots.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={7} className="text-muted-foreground text-center">
-                Este producto no tiene lotes con stock.
+              <TableCell colSpan={6} className="text-muted-foreground text-center">
+                Este producto no tiene stock.
               </TableCell>
             </TableRow>
           ) : (
             stock.lots.map((lot) => (
               <TableRow key={lot.id}>
-                <TableCell className="font-medium">
-                  <Link href={`/lotes/${lot.id}`} className="underline-offset-4 hover:underline">
-                    {lot.lotNumber}
-                  </Link>
-                </TableCell>
-                <TableCell>{formatDate(lot.expiryDate)}</TableCell>
+                <TableCell className="font-medium">{formatDate(lot.expiryDate)}</TableCell>
                 <TableCell>{daysLeftLabel(daysUntil(lot.expiryDate, stock.today))}</TableCell>
                 <TableCell>{lot.currentQuantity}</TableCell>
                 <TableCell>{lot.blockedQuantity}</TableCell>
@@ -76,10 +70,6 @@ export function ProductStockSection({ stock, productId, thresholds }: { stock: P
         </TableBody>
       </Table>
       <p className="text-sm">
-        <Link href={`/lotes?productId=${productId}&status=ALL`} className="underline underline-offset-4">
-          Ver todos los lotes del producto
-        </Link>
-        {" · "}
         <Link href={`/movimientos?productId=${productId}`} className="underline underline-offset-4">
           Ver movimientos
         </Link>

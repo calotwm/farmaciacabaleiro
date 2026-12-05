@@ -27,7 +27,7 @@ export function ExpirationsByMonthChart({ months }: { months: MonthBar[] }) {
         <h2 id="chart-months" className="text-sm font-semibold">
           Unidades por mes de vencimiento
         </h2>
-        <p className="text-muted-foreground text-xs">Lotes con stock, próximos {months.length} meses (el actual cuenta desde hoy).</p>
+        <p className="text-muted-foreground text-xs">Stock que vence en los próximos {months.length} meses (el actual cuenta desde hoy).</p>
       </div>
       {total === 0 ? (
         <p className="text-muted-foreground py-6 text-sm">No hay stock que venza en este período.</p>
@@ -47,21 +47,17 @@ export function ExpirationsByMonthChart({ months }: { months: MonthBar[] }) {
                 <text x={cx} y={PLOT_BOTTOM + 16} textAnchor="middle" className="fill-muted-foreground text-[12px]">
                   {month.label.split(" ")[0]}
                 </text>
-                <text x={cx} y={PLOT_BOTTOM + 31} textAnchor="middle" className="fill-muted-foreground text-[11px]" style={{ fontVariantNumeric: "tabular-nums" }}>
-                  {month.lots} {month.lots === 1 ? "lote" : "lotes"}
-                </text>
               </g>
             );
           })}
         </svg>
       )}
       <table className="sr-only">
-        <caption>Unidades y lotes que vencen por mes</caption>
+        <caption>Unidades que vencen por mes</caption>
         <thead>
           <tr>
             <th scope="col">Mes</th>
             <th scope="col">Unidades</th>
-            <th scope="col">Lotes</th>
           </tr>
         </thead>
         <tbody>
@@ -69,7 +65,6 @@ export function ExpirationsByMonthChart({ months }: { months: MonthBar[] }) {
             <tr key={month.key}>
               <th scope="row">{month.label}</th>
               <td>{month.units}</td>
-              <td>{month.lots}</td>
             </tr>
           ))}
         </tbody>

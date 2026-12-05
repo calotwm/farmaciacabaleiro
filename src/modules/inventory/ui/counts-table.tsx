@@ -36,7 +36,7 @@ export function CountsTable({ counts }: { counts: CountListItem[] }) {
               <TableCell>
                 <Badge variant={count.status === "OPEN" ? "default" : "secondary"}>{count.status === "OPEN" ? "Abierto" : "Cerrado"}</Badge>
               </TableCell>
-              <TableCell>{count.notes ?? "Todos los lotes"}</TableCell>
+              <TableCell>{count.notes ?? "Todo el stock"}</TableCell>
               <TableCell>{count.createdByName}</TableCell>
               <TableCell className="text-right tabular-nums">
                 {count.countedLines} / {count.totalLines}

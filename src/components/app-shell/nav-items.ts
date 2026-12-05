@@ -1,7 +1,6 @@
 import {
   ArrowLeftRight,
   BarChart3,
-  Boxes,
   CalendarClock,
   ClipboardList,
   House,
@@ -35,7 +34,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     label: "Stock",
     items: [
-      { href: "/lotes", label: "Lotes", icon: Boxes },
       { href: "/conteos", label: "Conteos", icon: ClipboardList },
       { href: "/reportes", label: "Reportes", icon: BarChart3 },
     ],

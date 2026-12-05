@@ -63,14 +63,14 @@ export default async function ExpirationsPage({ searchParams }: { searchParams: 
   const exportHref = buildHref("/api/export/lotes", { ...baseParams, ...bucketFilters(bucket, today), withStock: "1", sort: "expiry", dir: "asc" });
   const empty =
     bucket.days === null
-      ? "No hay lotes vencidos con stock con estos filtros."
-      : `No hay lotes con stock que venzan en los próximos ${bucket.days} días con estos filtros.`;
+      ? "No hay productos vencidos con stock con estos filtros."
+      : `No hay productos con stock que venzan en los próximos ${bucket.days} días con estos filtros.`;
 
   return (
     <div className="grid gap-5">
       <PageHeader
         title="Vencimientos"
-        description="Lotes con stock vencidos o próximos a vencer, del más urgente al más lejano."
+        description="Productos con stock vencidos o próximos a vencer, del más urgente al más lejano."
         actions={
           <Button asChild variant="outline">
             <a href={exportHref}>Exportar CSV</a>
