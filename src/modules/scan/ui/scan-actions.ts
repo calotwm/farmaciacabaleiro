@@ -11,6 +11,7 @@ import { parseExpiryInput } from "@/modules/inventory/application/movement-input
 import { toUserMessage } from "@/shared/application/user-message";
 import { normalizeBarcode } from "@/shared/domain/barcode";
 import { isDomainError } from "@/shared/domain/errors";
+import { lookupAnmatByBarcode } from "../infrastructure/anmat-lookup";
 import { type CatalogMedicine, findMedicineByBarcode } from "../infrastructure/medicine-catalog";
 
 /**
@@ -93,7 +94,8 @@ export async function lookupBarcodeAction(raw: string): Promise<LookupResult> {
     const [categories, units, catalog] = await Promise.all([
       taxonomyService.list(actor, "category"),
       taxonomyService.list(actor, "unit"),
-      findMedicineByBarcode(barcode),
+      // Offline ANMAT catalog first; if the code is not there, ask ANMAT's Vademécum live.
+      findMedicineByBarcode(barcode).then((found) => found ?? lookupAnmatByBarcode(barcode)),
     ]);
     const active = (items: { id: string; name: string; active: boolean }[]) =>
       items.filter((item) => item.active).map(({ id, name }) => ({ id, name }));
