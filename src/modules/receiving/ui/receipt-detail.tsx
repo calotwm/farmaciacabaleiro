@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate, formatDateTime } from "@/shared/domain/dates";
-import { formatMoney } from "@/shared/domain/money";
 import type { ReceiptMovementView, ReceiptRecord } from "../application/ports";
 import { ISSUE_TYPE_LABELS, goodQuantity } from "../domain/receipt";
 
@@ -26,7 +25,7 @@ interface ReceiptDetailProps {
 }
 
 /** Presentational: a receipt with its lines, issues, linked delivery and the stock movements it created. */
-export function ReceiptDetail({ receipt, movements, canLinkDelivery, currency }: ReceiptDetailProps) {
+export function ReceiptDetail({ receipt, movements, canLinkDelivery }: ReceiptDetailProps) {
   return (
     <div className="grid gap-4">
       <Card>
@@ -75,13 +74,12 @@ export function ReceiptDetail({ receipt, movements, canLinkDelivery, currency }:
                 <TableHead className="text-right">Recibidas</TableHead>
                 <TableHead className="text-right">Dañadas</TableHead>
                 <TableHead className="text-right">Ingresadas</TableHead>
-                <TableHead className="text-right">Costo unitario</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {receipt.lines.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-muted-foreground text-center">
+                  <TableCell colSpan={6} className="text-muted-foreground text-center">
                     Sin productos cargados.
                   </TableCell>
                 </TableRow>
@@ -98,7 +96,6 @@ export function ReceiptDetail({ receipt, movements, canLinkDelivery, currency }:
                     <TableCell className="text-right tabular-nums">{line.quantity}</TableCell>
                     <TableCell className="text-right tabular-nums">{line.damagedQuantity}</TableCell>
                     <TableCell className="text-right tabular-nums">{goodQuantity(line)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatMoney(line.unitCost, { currency })}</TableCell>
                   </TableRow>
                 ))
               )}

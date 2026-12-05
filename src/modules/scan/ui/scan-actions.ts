@@ -14,7 +14,7 @@ import { isDomainError } from "@/shared/domain/errors";
 
 /**
  * Server side of the scan flow (phone camera or the PC's USB scanner): look a barcode up, then
- * run one of four quick actions on it: add stock, price check, remove stock, sale.
+ * run one of three quick actions on it: add stock, remove stock, sale. Prices are not handled here.
  * Every write goes through the regular catalog/inventory services (permissions, FEFO, audit).
  */
 
@@ -24,7 +24,6 @@ export interface ScannedProduct {
   barcode: string | null;
   detail: string | null;
   unitName: string;
-  salePrice: string | null;
   available: number;
   nextExpiry: string | null;
 }
@@ -60,7 +59,6 @@ async function describe(actor: Awaited<ReturnType<typeof requireUser>>, product:
     barcode: product.barcode,
     detail,
     unitName: product.unitName,
-    salePrice: product.salePrice,
     available: stock.breakdown.available,
     nextExpiry: usable?.expiryDate ?? null,
   };
@@ -158,61 +156,16 @@ async function getProductAfterChange(actor: Awaited<ReturnType<typeof requireUse
   return describe(actor, await getCatalogModule().catalogService.getProduct(actor, productId));
 }
 
-/** Rebuilds the full product form input from a record so a single field can be changed. */
-function toFormInput(product: ProductRecord): Record<string, string> {
-  return {
-    code: product.code,
-    commercialName: product.commercialName,
-    activeIngredient: product.activeIngredient ?? "",
-    brand: product.brand ?? "",
-    laboratory: product.laboratory ?? "",
-    barcode: product.barcode ?? "",
-    sku: product.sku ?? "",
-    categoryId: product.categoryId,
-    presentation: product.presentation ?? "",
-    concentration: product.concentration ?? "",
-    pharmaceuticalForm: product.pharmaceuticalForm ?? "",
-    contentPerPackage: product.contentPerPackage ?? "",
-    unitId: product.unitId,
-    minStock: String(product.minStock),
-    maxStock: product.maxStock === null ? "" : String(product.maxStock),
-    costPrice: product.costPrice,
-    salePrice: product.salePrice ?? "",
-    usualSupplierId: product.usualSupplierId ?? "",
-    location: product.location ?? "",
-    status: product.status,
-    notes: product.notes ?? "",
-  };
-}
-
-/** Chequeo de precio: optionally fix the sale price right there. */
-export async function updatePriceAction(input: { productId: string; salePrice: string }): Promise<ActionResult> {
-  try {
-    const actor = await requireUser();
-    const { catalogService } = getCatalogModule();
-    const current = await catalogService.getProduct(actor, input.productId);
-    const parsed = productInputSchema.safeParse({ ...toFormInput(current), salePrice: input.salePrice });
-    if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Precio inválido." };
-    await catalogService.updateProduct(actor, input.productId, parsed.data, await getClientIp());
-    refresh(input.productId);
-    return { ok: true, message: "Precio actualizado", product: await getProductAfterChange(actor, input.productId) };
-  } catch (error) {
-    return failure(error);
-  }
-}
-
 /** Unknown barcode: register the product with the minimum fields, then continue with the menu. */
 export async function quickCreateProductAction(input: {
   barcode: string;
   name: string;
-  salePrice: string;
   categoryId: string;
   unitId: string;
 }): Promise<ActionResult> {
   const parsed = productInputSchema.safeParse({
     barcode: input.barcode,
     commercialName: input.name,
-    salePrice: input.salePrice,
     categoryId: input.categoryId,
     unitId: input.unitId,
   });
