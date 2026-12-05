@@ -31,7 +31,7 @@ export function UserMenu({ name, roleLabel, variant = "compact" }: { name: strin
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         {block ? (
-          <Button variant="ghost" className="hover:bg-muted h-auto w-full justify-start gap-3 rounded-md border p-2.5 text-left" aria-label={`Menú de usuario: ${name}`}>
+          <Button variant="ghost" className="bg-card hover:bg-muted h-auto w-full justify-start gap-3 rounded-xl border p-2.5 text-left" aria-label={`Menú de usuario: ${name}`}>
             <Avatar className="size-8">
               <AvatarFallback className="bg-muted text-foreground font-semibold">{initials(name)}</AvatarFallback>
             </Avatar>

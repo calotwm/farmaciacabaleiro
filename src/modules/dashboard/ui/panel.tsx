@@ -22,9 +22,9 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section aria-labelledby={id} className={cn("bg-card grid content-start overflow-hidden rounded-xl border", className)}>
-      <div className="flex items-baseline justify-between gap-3 border-b px-4 py-3">
-        <h2 id={id} className="text-sm font-semibold">
+    <section aria-labelledby={id} className={cn("bg-muted/60 grid content-start overflow-hidden rounded-xl border p-1", className)}>
+      <div className="flex items-baseline justify-between gap-3 px-3 pt-2 pb-2.5">
+        <h2 id={id} className="text-muted-foreground font-mono text-xs font-medium tracking-wider uppercase">
           {title}
           {count !== undefined ? <span className="text-muted-foreground ml-2 font-normal tabular-nums">{count.toLocaleString("es-AR")}</span> : null}
         </h2>
@@ -34,7 +34,7 @@ export function Panel({
           </Link>
         ) : null}
       </div>
-      {children}
+      <div className="bg-card overflow-hidden rounded-lg border">{children}</div>
     </section>
   );
 }
