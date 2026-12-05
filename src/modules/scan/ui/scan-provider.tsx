@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowLeft, Loader2, Minus, Plus, ScanBarcode, ShoppingCart } from "lucide-react";
-import { type FormEvent, type ReactNode, createContext, useCallback, useContext, useEffect, useState, useTransition } from "react";
+import { ArrowLeft, Loader2, Minus, Plus, ScanBarcode, ShoppingCart, Zap } from "lucide-react";
+import { type FormEvent, type ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -20,13 +20,14 @@ import {
   lookupBarcodeAction,
   quickCreateProductAction,
   removeStockAction,
+  suggestProductNameAction,
 } from "./scan-actions";
 
 type View =
   | { name: "camera" }
   | { name: "loading"; code: string }
   | { name: "menu"; product: ScannedProduct; can: ScanPermissions; last?: string }
-  | { name: "add" | "remove" | "sale"; product: ScannedProduct; can: ScanPermissions }
+  | { name: "add" | "remove" | "sale"; product: ScannedProduct; can: ScanPermissions; quick?: boolean }
   | { name: "create"; barcode: string; can: ScanPermissions; categories: Option[]; units: Option[] }
   | { name: "error"; message: string };
 
@@ -52,18 +53,34 @@ function removeTypedCode(target: EventTarget | null, typed: string) {
   target.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+const QUICK_MODE_KEY = "scan:quick-mode";
+
 export function ScanProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>({ name: "camera" });
   const [, startTransition] = useTransition();
+  // Carga rápida: every scan goes straight to "Sumar stock" with the last expiry, then back to scanning.
+  const [quick, setQuickState] = useState(false);
+  const quickRef = useRef(false);
+  useEffect(() => {
+    quickRef.current = localStorage.getItem(QUICK_MODE_KEY) === "1";
+    setQuickState(quickRef.current);
+  }, []);
+  const setQuick = useCallback((value: boolean) => {
+    quickRef.current = value;
+    setQuickState(value);
+    localStorage.setItem(QUICK_MODE_KEY, value ? "1" : "0");
+  }, []);
 
   const lookup = useCallback((code: string) => {
     setOpen(true);
     setView({ name: "loading", code });
     startTransition(async () => {
       const result: LookupResult = await lookupBarcodeAction(code);
-      if (result.status === "found") setView({ name: "menu", product: result.product, can: result.can });
-      else if (result.status === "missing") setView({ name: "create", ...result });
+      if (result.status === "found") {
+        if (quickRef.current && result.can.canWriteStock) setView({ name: "add", product: result.product, can: result.can, quick: true });
+        else setView({ name: "menu", product: result.product, can: result.can });
+      } else if (result.status === "missing") setView({ name: "create", ...result });
       else setView({ name: "error", message: result.message });
     });
   }, []);
@@ -119,21 +136,36 @@ export function ScanProvider({ children }: { children: ReactNode }) {
           className="top-auto bottom-0 max-h-[92dvh] translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none p-0 sm:top-[50%] sm:bottom-auto sm:translate-y-[-50%] sm:rounded-2xl"
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
-          <ScanSheet view={view} setView={setView} lookup={lookup} close={() => setOpen(false)} />
+          <ScanSheet view={view} setView={setView} lookup={lookup} close={() => setOpen(false)} quick={quick} setQuick={setQuick} />
         </DialogContent>
       </Dialog>
     </ScanContext.Provider>
   );
 }
 
-function ScanSheet({ view, setView, lookup, close }: { view: View; setView: (view: View) => void; lookup: (code: string) => void; close: () => void }) {
+function ScanSheet({
+  view,
+  setView,
+  lookup,
+  close,
+  quick,
+  setQuick,
+}: {
+  view: View;
+  setView: (view: View) => void;
+  lookup: (code: string) => void;
+  close: () => void;
+  quick: boolean;
+  setQuick: (value: boolean) => void;
+}) {
   const scanAgain = () => setView({ name: "camera" });
 
   if (view.name === "camera") {
     return (
-      <Frame title="Escanear" subtitle="Apuntá al código de barras de la caja">
+      <Frame title="Escanear" subtitle={quick ? "Carga rápida: cada caja suma 1 con el último vencimiento" : "Apuntá al código de barras de la caja"}>
         <CameraScanner onDetected={lookup} />
         <ManualCode onSubmit={lookup} />
+        <QuickToggle quick={quick} setQuick={setQuick} />
       </Frame>
     );
   }
@@ -154,14 +186,16 @@ function ScanSheet({ view, setView, lookup, close }: { view: View; setView: (vie
     );
   }
   if (view.name === "create") {
-    return <CreateProduct view={view} onCreated={(product) => setView({ name: "add", product, can: view.can })} onCancel={scanAgain} />;
+    return <CreateProduct view={view} onCreated={(product) => setView({ name: "add", product, can: view.can, quick })} onCancel={scanAgain} />;
   }
 
   const { product, can } = view;
   const back = () => setView({ name: "menu", product, can });
   const done = (result: ActionResult) => {
     if (!result.ok) return toast.error(result.message);
-    toast.success(result.message);
+    toast.success(`${result.message} · ${result.product.name}`);
+    // Carga rápida: straight back to scanning the next box.
+    if (view.name === "add" && view.quick) return setView({ name: "camera" });
     setView({ name: "menu", product: result.product, can, last: result.message });
   };
 
@@ -197,12 +231,39 @@ function ScanSheet({ view, setView, lookup, close }: { view: View; setView: (vie
             <ScanBarcode className="size-4" /> Escanear otro
           </Button>
         </div>
+        <QuickToggle quick={quick} setQuick={setQuick} />
       </Frame>
     );
   }
 
   const kind = view.name;
-  return <QuantityForm kind={kind} product={product} onBack={back} onDone={done} />;
+  return <QuantityForm kind={kind} product={product} quick={view.quick ?? false} onBack={view.quick ? scanAgain : back} onDone={done} />;
+}
+
+function QuickToggle({ quick, setQuick }: { quick: boolean; setQuick: (value: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={quick}
+      onClick={() => setQuick(!quick)}
+      className={cn(
+        "flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
+        quick ? "border-primary bg-primary/5" : "hover:bg-muted",
+      )}
+    >
+      <span className="flex items-center gap-2">
+        <Zap className={cn("size-4", quick ? "text-primary" : "text-muted-foreground")} aria-hidden="true" />
+        <span>
+          <span className="font-medium">Carga rápida</span>
+          <span className="text-muted-foreground block text-xs">Escaneás y va directo a sumar stock</span>
+        </span>
+      </span>
+      <span className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors", quick ? "bg-primary" : "bg-muted-foreground/30")}>
+        <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", quick ? "left-[1.125rem]" : "left-0.5")} />
+      </span>
+    </button>
+  );
 }
 
 function Frame({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
@@ -285,11 +346,13 @@ const LAST_EXPIRY_KEY = "scan:last-expiry";
 function QuantityForm({
   kind,
   product,
+  quick,
   onBack,
   onDone,
 }: {
   kind: "add" | "remove" | "sale";
   product: ScannedProduct;
+  quick: boolean;
   onBack: () => void;
   onDone: (result: ActionResult) => void;
 }) {
@@ -315,7 +378,7 @@ function QuantityForm({
   }
 
   return (
-    <Frame title={title} subtitle={product.name}>
+    <Frame title={quick ? `${title} · carga rápida` : title} subtitle={product.name}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Cantidad">
           <Stepper value={quantity} onChange={setQuantity} />
@@ -325,6 +388,8 @@ function QuantityForm({
             <Field label="Vencimiento">
               <input
                 required
+                autoFocus
+                onFocus={(event) => event.currentTarget.select()}
                 value={expiry}
                 onChange={(event) => setExpiry(formatExpiryTyping(event.target.value))}
                 placeholder="MM/AA"
@@ -344,7 +409,7 @@ function QuantityForm({
             <ArrowLeft className="size-4" />
           </Button>
           <Button type="submit" disabled={pending} className="h-11 flex-1">
-            {pending && <Loader2 className="size-4 animate-spin" />} Confirmar
+            {pending && <Loader2 className="size-4 animate-spin" />} {quick ? "Confirmar y seguir" : "Confirmar"}
           </Button>
         </div>
       </form>
@@ -366,6 +431,21 @@ function CreateProduct({
   const [categoryId, setCategoryId] = useState(pick(view.categories, "Medicamento"));
   const [unitId, setUnitId] = useState(pick(view.units, "Caja"));
   const [pending, startTransition] = useTransition();
+  const [searching, setSearching] = useState(true);
+
+  // Look the barcode up in public databases and prefill the name if the field is still empty.
+  useEffect(() => {
+    let active = true;
+    suggestProductNameAction(view.barcode)
+      .then((suggested) => {
+        if (active && suggested) setName((current) => current || suggested);
+      })
+      .catch(() => {})
+      .finally(() => active && setSearching(false));
+    return () => {
+      active = false;
+    };
+  }, [view.barcode]);
 
   if (!view.can.canEditProduct) {
     return (
@@ -391,7 +471,7 @@ function CreateProduct({
           });
         }}
       >
-        <Field label="Nombre">
+        <Field label={searching ? "Nombre · buscando…" : "Nombre"}>
           <input required autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="Ej: Ibuprofeno 400 mg x 20" className={select} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
