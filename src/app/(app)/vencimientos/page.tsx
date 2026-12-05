@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AccessDenied } from "@/components/access-denied";
 import { PageHeader } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
@@ -72,9 +73,14 @@ export default async function ExpirationsPage({ searchParams }: { searchParams: 
         title="Vencimientos"
         description="Productos con stock vencidos o próximos a vencer, del más urgente al más lejano."
         actions={
-          <Button asChild variant="outline">
-            <a href={exportHref}>Exportar CSV</a>
-          </Button>
+          <>
+            <Button asChild>
+              <Link href="/vencimientos/retirar">Lista para retirar</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <a href={exportHref}>Exportar CSV</a>
+            </Button>
+          </>
         }
       />
       <ExpirationSummaryStrip items={items} activeId={bucket.id} params={baseParams} />
@@ -87,7 +93,13 @@ export default async function ExpirationsPage({ searchParams }: { searchParams: 
             suppliers={suppliers.map((s) => ({ value: s.id, label: s.name }))}
           />
           <h2 className="sr-only">{bucket.label}</h2>
-          <ExpirationsTable lots={list.items} today={today} thresholds={expiryThresholds} emptyMessage={empty} />
+          <ExpirationsTable
+            lots={list.items}
+            today={today}
+            thresholds={expiryThresholds}
+            emptyMessage={empty}
+            canWriteOff={hasPermission(user, "inventory.writeoff")}
+          />
           <Pagination basePath="/vencimientos" params={{ ...baseParams, bucket: bucket.id }} page={page} pageSize={PAGE_SIZE} total={list.total} />
         </div>
         <ExpirationsByMonthChart months={bars} />

@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { daysUntil, formatDate } from "@/shared/domain/dates";
 import type { ProductStock } from "../application/stock-queries";
+import { WriteOffButton } from "./write-off-button";
 import { LotStatusBadges, daysLeftLabel } from "./lot-status-badges";
 
 const CARDS = [
@@ -14,7 +15,19 @@ const CARDS = [
 ] as const;
 
 /** Presentational: the four stock figures derived from the lots, and the lots in FEFO order. */
-export function ProductStockSection({ stock, productId, thresholds }: { stock: ProductStock; productId: string; thresholds?: readonly number[] }) {
+export function ProductStockSection({
+  stock,
+  productId,
+  productName,
+  thresholds,
+  canWriteOff = false,
+}: {
+  stock: ProductStock;
+  productId: string;
+  productName?: string;
+  thresholds?: readonly number[];
+  canWriteOff?: boolean;
+}) {
   return (
     <section className="grid gap-4" aria-labelledby="stock-heading">
       <h2 id="stock-heading" className="text-lg font-medium">
@@ -63,7 +76,12 @@ export function ProductStockSection({ stock, productId, thresholds }: { stock: P
                 <TableCell>
                   <LotStatusBadges lot={lot} today={stock.today} thresholds={thresholds} />
                 </TableCell>
-                <TableCell>{lot.id === stock.firstUsableLotId ? <Badge>Usar primero</Badge> : null}</TableCell>
+                <TableCell>
+                  {lot.id === stock.firstUsableLotId ? <Badge>Usar primero</Badge> : null}
+                  {canWriteOff && daysUntil(lot.expiryDate, stock.today) < 0 ? (
+                    <WriteOffButton lotId={lot.id} productName={productName ?? "este producto"} quantity={lot.currentQuantity} />
+                  ) : null}
+                </TableCell>
               </TableRow>
             ))
           )}

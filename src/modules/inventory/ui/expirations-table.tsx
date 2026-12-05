@@ -4,6 +4,7 @@ import { type CalendarDate, daysUntil, formatDate } from "@/shared/domain/dates"
 import { cn } from "@/shared/lib/utils";
 import type { LotListItem } from "../application/ports";
 import { LotStatusBadges, daysLeftLabel } from "./lot-status-badges";
+import { WriteOffButton } from "./write-off-button";
 
 /** Presentational: one page of lots ordered by expiry, with the days left emphasised when urgent (<= 7 days or expired). */
 export function ExpirationsTable({
@@ -11,11 +12,14 @@ export function ExpirationsTable({
   today,
   thresholds,
   emptyMessage,
+  canWriteOff = false,
 }: {
   lots: LotListItem[];
   today: CalendarDate;
   thresholds?: readonly number[];
   emptyMessage: string;
+  /** Shows "Dar de baja" on expired rows. */
+  canWriteOff?: boolean;
 }) {
   return (
     <>
@@ -27,12 +31,13 @@ export function ExpirationsTable({
             <TableHead>Restan</TableHead>
             <TableHead className="text-right">Unidades</TableHead>
             <TableHead>Estado</TableHead>
+            {canWriteOff ? <TableHead><span className="sr-only">Acciones</span></TableHead> : null}
           </TableRow>
         </TableHeader>
         <TableBody>
           {lots.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={5} className="text-muted-foreground py-10 text-center whitespace-normal">
+              <TableCell colSpan={canWriteOff ? 6 : 5} className="text-muted-foreground py-10 text-center whitespace-normal">
                 {emptyMessage}
               </TableCell>
             </TableRow>
@@ -52,6 +57,11 @@ export function ExpirationsTable({
                   <TableCell>
                     <LotStatusBadges lot={lot} today={today} thresholds={thresholds} />
                   </TableCell>
+                  {canWriteOff ? (
+                    <TableCell className="text-right">
+                      {days < 0 ? <WriteOffButton lotId={lot.id} productName={lot.productName} quantity={lot.currentQuantity} /> : null}
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               );
             })

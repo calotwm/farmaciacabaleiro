@@ -65,7 +65,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           ) : null}
         </div>
       </div>
-      {stock ? <ProductStockSection stock={stock} productId={product.id} thresholds={thresholds} /> : null}
+      {stock ? <ProductStockSection
+          stock={stock}
+          productId={product.id}
+          productName={product.commercialName}
+          thresholds={thresholds}
+          canWriteOff={hasPermission(user, "inventory.writeoff")}
+        /> : null}
       <ProductDetail product={product} currency={currency} />
     </div>
   );
