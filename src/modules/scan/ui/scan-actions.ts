@@ -46,7 +46,9 @@ export interface Option {
 export type ActionResult = { ok: true; message: string; product: ScannedProduct } | { ok: false; message: string };
 
 function permissionsOf(actor: Awaited<ReturnType<typeof requireUser>>): ScanPermissions {
-  return { canWriteStock: hasPermission(actor, "inventory.write"), canEditProduct: hasPermission(actor, "products.write") };
+  const canWriteStock = hasPermission(actor, "inventory.write");
+  // Whoever loads stock can register an unknown box from the scan (needed during the initial load).
+  return { canWriteStock, canEditProduct: canWriteStock || hasPermission(actor, "products.write") };
 }
 
 async function describe(actor: Awaited<ReturnType<typeof requireUser>>, product: ProductRecord): Promise<ScannedProduct> {
@@ -172,10 +174,59 @@ export async function quickCreateProductAction(input: {
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Revisá los datos." };
   try {
     const actor = await requireUser();
-    const created = await getCatalogModule().catalogService.createProduct(actor, parsed.data, await getClientIp());
+    if (!permissionsOf(actor).canEditProduct) return { ok: false, message: "No tenés permiso para registrar productos." };
+    // Scan quick-create is allowed to stock writers too: grant products.write for this one call.
+    // The product is still created (and audited) under the real user.
+    const creator = hasPermission(actor, "products.write") ? actor : { ...actor, permissions: [...actor.permissions, "products.write"] };
+    const created = await getCatalogModule().catalogService.createProduct(creator, parsed.data, await getClientIp());
     refresh(created.id);
     return { ok: true, message: "Producto creado", product: await describe(actor, created) };
   } catch (error) {
     return failure(error);
+  }
+}
+
+/**
+ * Unknown barcode: look for a product name in free public barcode databases (Open Food/Beauty/
+ * Products Facts, UPCitemdb trial) so it does not have to be typed. Coverage of Argentine medicines
+ * is partial; returns null when nothing is found within a few seconds. Only the barcode is sent.
+ */
+export async function suggestProductNameAction(raw: string): Promise<string | null> {
+  const barcode = normalizeBarcode(raw);
+  if (!/^\d{8,14}$/.test(barcode)) return null;
+  await requireUser();
+  const sources = [
+    ...["world.openfoodfacts.org", "world.openbeautyfacts.org", "world.openproductsfacts.org"].map((host) =>
+      fetchName(`https://${host}/api/v2/product/${barcode}.json?fields=product_name,product_name_es,brands,quantity`, (json) => {
+        const product = (json as { product?: Record<string, string | undefined> }).product;
+        if (!product) return null;
+        const name = product.product_name_es || product.product_name;
+        return name ? [name, product.quantity?.replace(/\s+e$/, "")].filter(Boolean).join(" ") : null;
+      }),
+    ),
+    fetchName(`https://api.upcitemdb.com/prod/trial/lookup?upc=${barcode}`, (json) => {
+      const items = (json as { items?: Array<{ title?: string }> }).items;
+      return items?.[0]?.title ?? null;
+    }),
+  ];
+  try {
+    return await Promise.any(sources.map((source) => source.then((name) => name ?? Promise.reject(new Error("not found")))));
+  } catch {
+    return null;
+  }
+}
+
+async function fetchName(url: string, pick: (json: unknown) => string | null): Promise<string | null> {
+  try {
+    const response = await fetch(url, {
+      headers: { "User-Agent": "FarmaciaStock/1.0", Accept: "application/json" },
+      signal: AbortSignal.timeout(4000),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const name = pick(await response.json())?.replace(/\s+/g, " ").trim();
+    return name ? name.slice(0, 200) : null;
+  } catch {
+    return null;
   }
 }
