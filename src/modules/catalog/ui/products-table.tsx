@@ -24,7 +24,6 @@ export function ProductsTable({ products, sort, dir, params }: ProductsTableProp
           <SortableHead {...head} label="Código" field="code" />
           <TableHead>Código de barras</TableHead>
           <SortableHead {...head} label="Categoría" field="category" />
-          <TableHead>Proveedor habitual</TableHead>
           <SortableHead {...head} label="Stock mínimo" field="minStock" />
           <TableHead>Estado</TableHead>
         </TableRow>
@@ -32,7 +31,7 @@ export function ProductsTable({ products, sort, dir, params }: ProductsTableProp
       <TableBody>
         {products.length === 0 ? (
           <TableRow>
-            <TableCell colSpan={7} className="text-muted-foreground text-center">
+            <TableCell colSpan={6} className="text-muted-foreground text-center">
               No hay productos que coincidan con la búsqueda.
             </TableCell>
           </TableRow>
@@ -48,7 +47,6 @@ export function ProductsTable({ products, sort, dir, params }: ProductsTableProp
               <TableCell>{product.code}</TableCell>
               <TableCell>{product.barcode ?? "-"}</TableCell>
               <TableCell>{product.categoryName}</TableCell>
-              <TableCell>{product.usualSupplierName ?? "-"}</TableCell>
               <TableCell>{product.minStock}</TableCell>
               <TableCell>
                 <ProductStatusBadge status={product.status} />

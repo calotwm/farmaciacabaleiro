@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { type FormState, initialFormState } from "@/shared/application/form-state";
-import { formatDate } from "@/shared/domain/dates";
+import { formatDate, formatExpiryTyping } from "@/shared/domain/dates";
 import { isDomainError } from "@/shared/domain/errors";
 import { type LotState, type LotStatus, effectiveLotStatus, isUsableForExit } from "../domain/lot";
 import { planExit } from "../domain/movement-rules";
@@ -85,7 +85,7 @@ function previewMessage(error: unknown): string {
  * "Nuevo movimiento": type -> quantity -> (exit) FEFO suggestion -> reason when required -> confirm.
  * The preview runs the same pure FEFO planner the server runs, but the server decides.
  */
-export function MovementForm({ product, today, lots, reasons, suppliers, allowedTypes, initialType, initialLotId }: MovementFormProps) {
+export function MovementForm({ product, today, lots, reasons, allowedTypes, initialType, initialLotId }: MovementFormProps) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(registerMovementAction, initialFormState);
   const [type, setType] = useState<RegistrableMovementType>(initialType);
   const [quantity, setQuantity] = useState("");
@@ -170,13 +170,15 @@ export function MovementForm({ product, today, lots, reasons, suppliers, allowed
             label="Vencimiento"
             defaultValue={value("expiryDate")}
             errors={errors.expiryDate}
-            placeholder="DD/MM/AAAA o MM/AAAA"
-            hint="Con MM/AAAA vale hasta el último día del mes."
+            placeholder="MM/AAAA"
+            hint="Vale hasta el último día del mes."
             inputMode="numeric"
+            onChange={(event) => {
+              event.currentTarget.value = formatExpiryTyping(event.currentTarget.value);
+            }}
             required
           />
           <FormField name="quantity" label="Cantidad" value={quantity} onChange={(event) => setQuantity(event.target.value)} errors={errors.quantity} inputMode="numeric" required />
-          <SelectField name="supplierId" label="Proveedor" options={suppliers} placeholder="Sin proveedor" defaultValue={value("supplierId")} errors={errors.supplierId} />
           <FormField name="invoiceNumber" label="Factura" defaultValue={value("invoiceNumber")} errors={errors.invoiceNumber} />
           <FormField name="location" label="Ubicación" defaultValue={value("location")} errors={errors.location} />
           <FormField name="notes" label="Notas" defaultValue={value("notes")} errors={errors.notes} />

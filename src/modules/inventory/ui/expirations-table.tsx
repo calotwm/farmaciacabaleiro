@@ -27,14 +27,13 @@ export function ExpirationsTable({
             <TableHead>Vence</TableHead>
             <TableHead>Restan</TableHead>
             <TableHead className="text-right">Unidades</TableHead>
-            <TableHead className="hidden xl:table-cell">Proveedor</TableHead>
             <TableHead>Estado</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {lots.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={7} className="text-muted-foreground py-10 text-center whitespace-normal">
+              <TableCell colSpan={6} className="text-muted-foreground py-10 text-center whitespace-normal">
                 {emptyMessage}
               </TableCell>
             </TableRow>
@@ -56,7 +55,6 @@ export function ExpirationsTable({
                   <TableCell>{formatDate(lot.expiryDate)}</TableCell>
                   <TableCell className={cn(days <= 7 && "text-danger-soft-foreground font-semibold")}>{daysLeftLabel(days)}</TableCell>
                   <TableCell className="text-right">{lot.currentQuantity.toLocaleString("es-AR")}</TableCell>
-                  <TableCell className="text-muted-foreground hidden xl:table-cell">{lot.supplierName ?? "-"}</TableCell>
                   <TableCell>
                     <LotStatusBadges lot={lot} today={today} thresholds={thresholds} />
                   </TableCell>

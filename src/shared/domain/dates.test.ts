@@ -18,6 +18,7 @@ import {
   toDbDate,
   zonedInstant,
 } from "./dates";
+import { formatExpiryTyping } from "./dates";
 
 const originalTz = process.env.TZ;
 
@@ -175,5 +176,23 @@ describe("calendar helpers", () => {
     expect(daysInCalendarMonth(2028, 2)).toBe(29);
     expect(daysInCalendarMonth(2026, 11)).toBe(30);
     expect(splitCalendarDate("2026-11-05")).toEqual({ year: 2026, month: 11, day: 5 });
+  });
+});
+
+describe("formatExpiryTyping", () => {
+  it("inserts the slashes while typing MM/AAAA", () => {
+    expect(formatExpiryTyping("1")).toBe("1");
+    expect(formatExpiryTyping("12")).toBe("12");
+    expect(formatExpiryTyping("122")).toBe("12/2");
+    expect(formatExpiryTyping("122026")).toBe("12/2026");
+  });
+
+  it("stops at MM/AAAA", () => {
+    expect(formatExpiryTyping("1220269")).toBe("12/2026");
+  });
+
+  it("ignores typed slashes and other characters", () => {
+    expect(formatExpiryTyping("12/2026")).toBe("12/2026");
+    expect(formatExpiryTyping("ab")).toBe("");
   });
 });

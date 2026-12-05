@@ -32,7 +32,7 @@ const STATUS_OPTIONS: SelectOption[] = [
 ];
 
 /** GET form: every filter lives in the URL. */
-export function LotFilters({ values, productName, categories, suppliers }: LotFiltersProps) {
+export function LotFilters({ values, productName, categories }: LotFiltersProps) {
   return (
     <form method="get" action="/lotes" role="search" aria-label="Filtros de lotes" className="bg-card grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-4">
       <input type="hidden" name="sort" value={values.sort} />
@@ -55,7 +55,6 @@ export function LotFilters({ values, productName, categories, suppliers }: LotFi
         ) : null}
       </div>
       <SelectField name="categoryId" label="Categoría" options={categories} placeholder="Todas" defaultValue={values.categoryId ?? ""} />
-      <SelectField name="supplierId" label="Proveedor" options={suppliers} placeholder="Todos" defaultValue={values.supplierId ?? ""} />
       <SelectField name="status" label="Estado" options={STATUS_OPTIONS} placeholder="Con stock" defaultValue={values.status ?? ""} />
       <div />
       <FormField name="expiryFrom" type="date" label="Vence desde" defaultValue={values.expiryFrom ?? ""} />

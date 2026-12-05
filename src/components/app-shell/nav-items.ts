@@ -3,14 +3,11 @@ import {
   BarChart3,
   Boxes,
   CalendarClock,
-  CalendarDays,
-  ClipboardCheck,
   ClipboardList,
   House,
   type LucideIcon,
   Package,
   Settings,
-  Truck,
 } from "lucide-react";
 
 export interface NavItem {
@@ -41,14 +38,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/lotes", label: "Lotes", icon: Boxes },
       { href: "/conteos", label: "Conteos", icon: ClipboardList },
       { href: "/reportes", label: "Reportes", icon: BarChart3 },
-    ],
-  },
-  {
-    label: "Compras",
-    items: [
-      { href: "/proveedores", label: "Proveedores", icon: Truck },
-      { href: "/entregas", label: "Entregas", icon: CalendarDays },
-      { href: "/recepciones", label: "Recepciones", icon: ClipboardCheck },
     ],
   },
   {

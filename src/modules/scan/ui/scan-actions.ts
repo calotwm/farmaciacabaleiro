@@ -99,7 +99,7 @@ export async function lookupBarcodeAction(raw: string): Promise<LookupResult> {
 /** Sumar stock: an ENTRY into the lot given (or "S/L" when the box has no readable lot). */
 export async function addStockAction(input: { productId: string; quantity: number; expiry: string; lotNumber: string }): Promise<ActionResult> {
   const expiryDate = parseExpiryInput(input.expiry.trim());
-  if (!expiryDate) return { ok: false, message: "Ingresá el vencimiento como MM/AAAA o DD/MM/AAAA." };
+  if (!expiryDate) return { ok: false, message: "Ingresá el vencimiento como MM/AAAA." };
   try {
     const actor = await requireUser();
     await getInventoryModule().stockOperations.registerMovement(

@@ -57,7 +57,7 @@ const STATUS_OPTIONS: SelectOption[] = [
   { value: "INACTIVE", label: "Inactivo" },
 ];
 
-export function ProductForm({ categories, units, suppliers, product, defaultMinStock }: ProductFormProps) {
+export function ProductForm({ categories, units, product, defaultMinStock }: ProductFormProps) {
   const isEdit = !!product;
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     isEdit ? updateProductAction : createProductAction,
@@ -109,7 +109,8 @@ export function ProductForm({ categories, units, suppliers, product, defaultMinS
         {/* Prices are not managed here (they come from Cofaloza); keep stored values untouched. */}
         <input type="hidden" name="costPrice" defaultValue={defaults.costPrice ?? ""} />
         <input type="hidden" name="salePrice" defaultValue={defaults.salePrice ?? ""} />
-        <SelectField {...field("usualSupplierId")} label="Proveedor habitual" options={suppliers} placeholder="Sin proveedor" />
+        {/* Single supplier (Cofaloza): not chosen here; keep any stored value. */}
+        <input type="hidden" name="usualSupplierId" defaultValue={defaults.usualSupplierId ?? ""} />
         <FormField {...field("location")} label="Ubicación" hint="Estante, góndola o depósito." />
         <SelectField {...field("status")} label="Estado" options={STATUS_OPTIONS} />
       </fieldset>

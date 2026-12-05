@@ -33,7 +33,6 @@ export function LotDetail({ lot, today, thresholds }: { lot: LotListItem; today:
           </Row>
           <Row label="Unidades bloqueadas">{lot.blockedQuantity}</Row>
           <Row label="Recibido">{formatDateTime(lot.receivedAt)}</Row>
-          <Row label="Proveedor">{lot.supplierName}</Row>
           <Row label="Factura">{lot.invoiceNumber}</Row>
           <Row label="Ubicación">{lot.location}</Row>
           <Row label="Notas">{lot.notes}</Row>
