@@ -4,15 +4,15 @@ import { Search } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { NAV_ITEMS, isActive } from "./nav-items";
 
-/** Title of the current section (the nav item whose route matches), shown in the top bar. */
-export function TopBarTitle({ firstName }: { firstName: string }) {
+/** Breadcrumb-style title of the current section. */
+export function TopBarTitle() {
   const pathname = usePathname();
   const current = NAV_ITEMS.filter((item) => isActive(pathname, item.href)).sort((a, b) => b.href.length - a.href.length)[0];
   return (
-    <div className="min-w-0 leading-tight">
-      <p className="truncate text-sm font-semibold md:text-base">{current?.href === "/" ? "Panel" : (current?.label ?? "Farmacia Cabaleiro")}</p>
-      <p className="text-muted-foreground hidden truncate text-xs sm:block">Hola, {firstName}</p>
-    </div>
+    <p className="min-w-0 truncate text-sm">
+      <span className="text-muted-foreground hidden sm:inline">Farmacia › </span>
+      <span className="font-medium">{current?.label ?? "Farmacia Cabaleiro"}</span>
+    </p>
   );
 }
 
@@ -26,7 +26,7 @@ export function TopBarSearch() {
         name="q"
         aria-label="Buscar productos"
         placeholder="Buscar productos…"
-        className="bg-card placeholder:text-muted-foreground focus-visible:ring-ring/40 border-input h-9 w-full rounded-md border pr-3 pl-9 text-sm outline-none focus-visible:ring-[3px]"
+        className="bg-muted placeholder:text-muted-foreground focus-visible:ring-ring/30 h-9 w-full rounded-lg border pr-3 pl-9 text-sm outline-none focus-visible:ring-[3px]"
       />
     </form>
   );
