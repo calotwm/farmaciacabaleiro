@@ -1,0 +1,6 @@
+{
+  "SirfConnectionString": "Server=localhost;Database=SIRF;User Id=sa;Password=CAMBIAR;TrustServerCertificate=True;Encrypt=False",
+  "WebAppUrl": "https://farmaciacabaleiro.up.railway.app",
+  "SyncSecret": "EL-MISMO-VALOR-DE-SIRF_SYNC_SECRET-EN-RAILWAY",
+  "TimeZoneOffset": "-03:00"
+}

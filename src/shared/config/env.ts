@@ -19,6 +19,10 @@ const serverEnvSchema = z
     SMTP_USER: optional(z.string().min(1)),
     SMTP_PASS: optional(z.string().min(1)),
     SMTP_FROM: optional(z.string().min(1)),
+    /** Shared secret for the local SIRF agent. The endpoint is disabled when it is empty. */
+    SIRF_SYNC_SECRET: optional(z.string().min(32, "must be at least 32 characters")),
+    /** User that owns imported stock movements. Defaults to the oldest active admin. */
+    SIRF_SYNC_USER_ID: optional(z.string().uuid("must be a valid UUID")),
   })
   .superRefine((env, ctx) => {
     const requireTogether = (keys: Array<keyof typeof env>, feature: string) => {

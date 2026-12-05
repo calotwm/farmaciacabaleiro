@@ -14,3 +14,8 @@ next-env.d.ts
 # Prisma generated client
 /src/generated/
 *.local.txt
+
+# SIRF local agent (secrets, cursor and logs live outside the repo by default)
+scripts/sirf-agent.config.json
+scripts/sirf-agent-state.json
+scripts/sirf-agent.log*

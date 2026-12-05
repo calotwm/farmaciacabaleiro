@@ -6,6 +6,7 @@ import {
   House,
   type LucideIcon,
   Package,
+  Receipt,
   Settings,
 } from "lucide-react";
 
@@ -28,6 +29,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/", label: "Inicio", icon: House },
       { href: "/productos", label: "Productos", icon: Package },
       { href: "/movimientos", label: "Movimientos", icon: ArrowLeftRight },
+      { href: "/ventas", label: "Ventas", icon: Receipt },
       { href: "/vencimientos", label: "Vencimientos", icon: CalendarClock },
     ],
   },
