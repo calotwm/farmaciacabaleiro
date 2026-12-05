@@ -11,6 +11,7 @@ import { parseExpiryInput } from "@/modules/inventory/application/movement-input
 import { toUserMessage } from "@/shared/application/user-message";
 import { normalizeBarcode } from "@/shared/domain/barcode";
 import { isDomainError } from "@/shared/domain/errors";
+import { type CatalogMedicine, findMedicineByBarcode } from "../infrastructure/medicine-catalog";
 
 /**
  * Server side of the scan flow (phone camera or the PC's USB scanner): look a barcode up, then
@@ -35,7 +36,7 @@ export interface ScanPermissions {
 
 export type LookupResult =
   | { status: "found"; product: ScannedProduct; can: ScanPermissions }
-  | { status: "missing"; barcode: string; can: ScanPermissions; categories: Option[]; units: Option[] }
+  | { status: "missing"; barcode: string; can: ScanPermissions; categories: Option[]; units: Option[]; catalog: CatalogMedicine | null }
   | { status: "error"; message: string };
 
 export interface Option {
@@ -89,10 +90,14 @@ export async function lookupBarcodeAction(raw: string): Promise<LookupResult> {
     const product = await catalogService.findByBarcode(actor, barcode);
     if (product && product.status !== "ARCHIVED") return { status: "found", product: await describe(actor, product), can };
 
-    const [categories, units] = await Promise.all([taxonomyService.list(actor, "category"), taxonomyService.list(actor, "unit")]);
+    const [categories, units, catalog] = await Promise.all([
+      taxonomyService.list(actor, "category"),
+      taxonomyService.list(actor, "unit"),
+      findMedicineByBarcode(barcode),
+    ]);
     const active = (items: { id: string; name: string; active: boolean }[]) =>
       items.filter((item) => item.active).map(({ id, name }) => ({ id, name }));
-    return { status: "missing", barcode, can, categories: active(categories), units: active(units) };
+    return { status: "missing", barcode, can, categories: active(categories), units: active(units), catalog };
   } catch (error) {
     return { status: "error", message: failure(error).message };
   }
@@ -164,8 +169,11 @@ export async function quickCreateProductAction(input: {
   name: string;
   categoryId: string;
   unitId: string;
+  /** Extra data from the ANMAT catalog, when the barcode was found there. */
+  details?: Partial<Omit<CatalogMedicine, "name">>;
 }): Promise<ActionResult> {
   const parsed = productInputSchema.safeParse({
+    ...input.details,
     barcode: input.barcode,
     commercialName: input.name,
     categoryId: input.categoryId,
